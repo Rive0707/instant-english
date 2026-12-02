@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>瞬間英作文 | 口頭英作文トレーナー</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#0f766e">
+<meta name="description" content="日本語を見て、英語でパッと言う口頭英作文トレーニング。無料・インストール不要のPWA。">
+<link rel="icon" href="./icon-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:#f0fdfa;color:#1f2937;line-height:1.6}
+header{background:#0f766e;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:10}
+header h1{margin:0;font-size:20px}
+header h1 span{color:#5eead4}
+header p{margin:2px 0 0;font-size:12px;color:#ccfbf1}
+nav{display:flex;background:#fff;border-bottom:1px solid #e5e7eb;position:sticky;top:64px;z-index:10}
+nav button{flex:1;padding:12px 4px;border:0;background:#fff;font-size:14px;cursor:pointer;color:#6b7280;border-bottom:3px solid transparent}
+nav button.on{color:#0d9488;border-bottom-color:#0d9488;font-weight:700}
+main{max-width:720px;margin:0 auto;padding:16px 14px 90px}
+section{display:none}
+section.on{display:block}
+h2{font-size:18px;margin:4px 0 12px}
+.hint{font-size:13px;color:#6b7280;margin:6px 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{padding:7px 12px;border-radius:999px;border:1px solid #d1d5db;background:#fff;font-size:13px;cursor:pointer}
+.chip.on{background:#0d9488;color:#fff;border-color:#0d9488}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;margin-bottom:12px}
+.cat{font-size:12px;color:#0d9488;font-weight:700;margin:0 0 4px}
+.ja{font-size:21px;font-weight:700;margin:0 0 6px;line-height:1.5}
+.timer{font-size:13px;color:#6b7280;margin:0}
+.timer b{color:#0f766e;font-size:16px}
+.microw{display:flex;gap:10px;align-items:center;margin:14px 0 6px}
+.micbtn{flex:1;padding:16px 10px;border-radius:12px;border:0;background:#0d9488;color:#fff;font-size:18px;font-weight:700;cursor:pointer}
+.micbtn.listening{background:#dc2626;animation:pulse 1.2s infinite}
+@keyframes pulse{0%{opacity:1}50%{opacity:.65}100%{opacity:1}}
+.micbtn:disabled{opacity:.5;cursor:default}
+.saybtn{padding:16px 12px;border-radius:12px;border:1px solid #d1d5db;background:#fff;font-size:15px;cursor:pointer}
+.heard{background:#f0fdfa;border:1px dashed #99f6e4;border-radius:8px;padding:10px;font-size:15px;min-height:44px;margin:6px 0}
+.heard .ph{color:#9ca3af;font-size:13px}
+textarea{width:100%;padding:12px;border:1px solid #d1d5db;border-radius:8px;font-size:16px;margin:6px 0;min-height:56px;font-family:inherit}
+.btn{padding:10px 16px;border-radius:8px;border:1px solid #d1d5db;background:#fff;font-size:15px;cursor:pointer}
+.btn.primary{background:#0d9488;color:#fff;border-color:#0d9488}
+.btn.warn{background:#fff7ed;border-color:#fdba74;color:#9a3412}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row .spacer{flex:1}
+.score{font-size:44px;font-weight:800;line-height:1;margin:4px 0}
+.score.good{color:#15803d}
+.score.mid{color:#b45309}
+.score.bad{color:#b91c1c}
+.verdict{font-size:17px;font-weight:700;margin:0 0 8px}
+.kwline{font-size:13px;color:#6b7280;margin:6px 0}
+.kwline b{color:#0f766e}
+.en{font-size:17px;font-weight:700;margin:6px 0 2px}
+.alt{font-size:14px;color:#4b5563;margin:0 0 6px}
+.lbl{font-size:12px;color:#6b7280;font-weight:700;margin:10px 0 2px}
+.ai{white-space:pre-wrap;background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;padding:10px;font-size:14px}
+.star{margin-left:auto;color:#d1d5db;font-size:24px;line-height:1;background:none;border:0;cursor:pointer;padding:4px}
+.star.on{color:#f59e0b}
+.weakitem{border-bottom:1px solid #e5e7eb;padding:10px 0}
+.weakitem:last-child{border-bottom:0}
+.weakitem .ja2{font-size:15px;font-weight:700;margin:0}
+.weakitem .en2{font-size:14px;color:#4b5563;margin:2px 0 6px}
+.statgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px}
+.stat{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px 8px;text-align:center}
+.stat .n{font-size:26px;font-weight:800;color:#0f766e}
+.stat .l{font-size:12px;color:#6b7280}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}
+td,th{padding:9px 10px;border-bottom:1px solid #e5e7eb;font-size:14px;text-align:left}
+th{background:#f0fdfa;color:#0f766e}
+input[type=password],input[type=text]{width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;font-size:16px;margin:6px 0}
+footer{text-align:center;font-size:12px;color:#9ca3af;padding:16px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;z-index:50;display:none;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚡ 瞬間<span>英作文</span></h1>
+  <p>日本語を見て、英語でパッと言うトレーニング</p>
+</header>
+<nav>
+  <button id="tab-drill" class="on" onclick="showTab('drill')">🎙️ ドリル</button>
+  <button id="tab-review" onclick="showTab('review')">📚 復習 <span id="weakCount"></span></button>
+  <button id="tab-progress" onclick="showTab('progress')">📊 進捗</button>
+  <button id="tab-settings" onclick="showTab('settings')">⚙️ 設定</button>
+</nav>
+<main>
+
+<!-- ============ ドリル ============ -->
+<section id="sec-drill" class="on">
+  <h2>口頭英作文ドリル</h2>
+  <p class="hint">日本語を見て、英語で言ってみましょう。🎙️で話すか、下に入力するか、どちらでもOK。音声認識は無料（Googleの音声認識を使います）。</p>
+  <div class="chips" id="catChips"></div>
+  <div class="row" style="margin-bottom:12px">
+    <button class="btn" onclick="shufflePool()">🔀 シャッフル</button>
+    <span class="hint" id="poolInfo" style="margin:0"></span>
+  </div>
+
+  <div class="card">
+    <p class="cat" id="promptCat"></p>
+    <p class="ja" id="promptJa"></p>
+    <p class="timer">⏱ <b id="timer">0.0</b> 秒</p>
+    <div class="microw">
+      <button class="micbtn" id="micBtn" onclick="toggleMic()">🎙️ 話す</button>
+      <button class="saybtn" onclick="sayModel()" title="模範解答を音声で聞く">🔊 お手本</button>
+    </div>
+    <p class="hint" id="micStatus" style="margin:0">マイクボタンを押して、英語で言ってください。</p>
+    <div class="heard" id="heardBox"><span class="ph">ここに聞き取った英語が表示されます</span></div>
+    <textarea id="typeBox" placeholder="話せないときはここに英語を入力（タイピングでもOK）"></textarea>
+    <div class="row">
+      <button class="btn primary" id="checkBtn" onclick="submitAnswer()">答え合わせ</button>
+      <button class="btn" onclick="revealAnswer()">答えを見る</button>
+      <button class="star" id="starBtn" onclick="toggleStar()" title="苦手リストに追加">☆</button>
+    </div>
+  </div>
+
+  <div class="card" id="resultCard" style="display:none">
+    <div class="row">
+      <div>
+        <div class="score" id="scoreNum">--</div>
+        <p class="verdict" id="verdict"></p>
+      </div>
+      <span class="spacer"></span>
+      <div style="text-align:right">
+        <div class="hint" style="margin:0">かかった時間</div>
+        <div style="font-size:20px;font-weight:700" id="timeTaken">-</div>
+      </div>
+    </div>
+    <p class="lbl">あなたの回答</p>
+    <p class="en" id="yourAnswer" style="font-weight:400"></p>
+    <p class="kwline" id="kwLine"></p>
+    <p class="lbl">模範解答</p>
+    <p class="en" id="modelAnswer"></p>
+    <p class="lbl">別パターン</p>
+    <p class="alt" id="altAnswer"></p>
+    <div id="aiBox" style="display:none">
+      <p class="lbl">🤖 AIフィードバック（Gemini）</p>
+      <div class="ai" id="aiText">取得中…</div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn primary" onclick="nextItem()">次の問題 →</button>
+      <button class="btn" onclick="sayModel()">🔊 もう一度聞く</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 復習 ============ -->
+<section id="sec-review">
+  <h2>📚 苦手リスト</h2>
+  <p class="hint">50点未満だった問題と、★をつけた問題がここにたまります。復習ドリルでくり返し練習しましょう。80点以上でリストから外れます。</p>
+  <div class="row" style="margin-bottom:12px">
+    <button class="btn primary" id="reviewBtn" onclick="startReview()">▶ 苦手だけドリル</button>
+    <button class="btn warn" onclick="clearWeak()">リストを空にする</button>
+  </div>
+  <div class="card" id="weakList"></div>
+</section>
+
+<!-- ============ 進捗 ============ -->
+<section id="sec-progress">
+  <h2>📊 今日の進捗</h2>
+  <div class="statgrid">
+    <div class="stat"><div class="n" id="stToday">0</div><div class="l">今日の挑戦</div></div>
+    <div class="stat"><div class="n" id="stCorrect">0</div><div class="l">正解（80点以上）</div></div>
+    <div class="stat"><div class="n" id="stStreak">0日</div><div class="l">連続日数</div></div>
+  </div>
+  <div class="card">
+    <h2 style="font-size:16px">カテゴリ別</h2>
+    <table id="catTable"></table>
+  </div>
+  <div class="card">
+    <p class="hint" id="progressNote" style="margin:0"></p>
+  </div>
+</section>
+
+<!-- ============ 設定 ============ -->
+<section id="sec-settings">
+  <h2>⚙️ 設定</h2>
+  <div class="card">
+    <h2 style="font-size:16px">🤖 Gemini APIキー（任意）</h2>
+    <p class="hint">キーを登録すると、答え合わせのあとにAIフィードバック（良かった点・文法の修正・自然な言い方）が日本語で表示されます。キーがなくても、ローカル採点だけですべてのドリルが使えます。キーはこの端末の中だけに保存され、GoogleのGemini以外には送られません。</p>
+    <input type="password" id="geminiKey" placeholder="AIza...（Gemini APIキー）" autocomplete="off">
+    <div class="row">
+      <button class="btn primary" onclick="saveKey()">キーを保存</button>
+      <button class="btn" onclick="clearKey()">キーを削除</button>
+    </div>
+    <p class="hint">キーは <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a> で無料で作れます（Googleアカウントが必要）。</p>
+    <p class="hint" id="keyStatus"></p>
+  </div>
+  <div class="card">
+    <h2 style="font-size:16px">🔊 音声について</h2>
+    <p class="hint">・🎙️話す： AndroidのChromeでは無料の音声認識が使えます（インターネット接続が必要です）。<br>
+    ・iPhoneのSafariなど、音声認識が使えない端末では、下の入力欄にタイピングして練習できます。<br>
+    ・🔊お手本： 端末の音声読み上げで模範解答を聞けます（無料・オフライン可）。</p>
+  </div>
+  <div class="card">
+    <h2 style="font-size:16px">🗑️ データ</h2>
+    <p class="hint">進捗・苦手リスト・APIキーはすべてこの端末の中（ブラウザ）にだけ保存されます。アカウント登録はありません。</p>
+    <button class="btn warn" onclick="resetAll()">すべてのデータを消す</button>
+  </div>
+  <div class="card">
+    <h2 style="font-size:16px">このアプリについて</h2>
+    <p class="hint">瞬間英作文 v1.0 — 口頭英作文のトレーニングアプリ。例文はすべてオリジナルです。スピフル（市販アプリ）とは関係ありません。採点はキーワード一致による目安で、方向を当てるものではありません。まずデモ感覚で、気軽に試してください。</p>
+  </div>
+</section>
+
+</main>
+<footer>瞬間英作文 v1.0 ・ データはこの端末のみに保存されます</footer>
+<div class="toast" id="toast"></div>
+<script>
+// ============================================================
+// 例文データ（全60問・すべてオリジナル）
+// 形式: {id, cat, ja, en（模範解答）, alt（別パターン）, kw（採点キーワード）}
+// kw: 模範解答の大事な単語・フレーズ。ユーザーの回答に含まれていたら加点。
+// ============================================================
+const CATS = {
+  meeting:   "ビジネス会議",
+  salon:     "接客・サロン",
+  daily:     "日常会話",
+  phone:     "電話・メール",
+  smalltalk: "スモールトーク"
+};
+
+const DATA = [
+// ---------- ビジネス会議 (12) ----------
+{id:"m01", cat:"meeting", ja:"会議を始めましょう。今日は新しいプランについて話し合います。", en:"Let's start the meeting. Today, we'll discuss the new plan.", alt:"Let's get started. Today, we'll talk about the new plan.", kw:["start","meeting","plan"]},
+{id:"m02", cat:"meeting", ja:"まず、昨日の売上を確認します。", en:"First, let's check yesterday's sales.", alt:"To start, let's look at yesterday's sales figures.", kw:["check","sales"]},
+{id:"m03", cat:"meeting", ja:"この数字は先月より10%増えています。", en:"These numbers are up 10% from last month.", alt:"This figure is 10% higher than last month.", kw:["10","last month"]},
+{id:"m04", cat:"meeting", ja:"ご意見があれば、気軽にどうぞ。", en:"If you have any opinions, please feel free to share them.", alt:"Please feel free to share your thoughts.", kw:["opinions","feel free"]},
+{id:"m05", cat:"meeting", ja:"その案には賛成ですが、予算が問題です。", en:"I agree with that idea, but the budget is a problem.", alt:"I like the idea, but I'm worried about the budget.", kw:["agree","budget"]},
+{id:"m06", cat:"meeting", ja:"来週までに資料を送ります。", en:"I'll send you the documents by next week.", alt:"I'll get the materials to you by next week.", kw:["send","documents","next week"]},
+{id:"m07", cat:"meeting", ja:"もう一度、ゆっくり説明していただけますか。", en:"Could you explain that again, more slowly?", alt:"Could you go over that again, a bit more slowly?", kw:["explain","again","slowly"]},
+{id:"m08", cat:"meeting", ja:"この件については、後でメールで連絡します。", en:"I'll follow up on this by email later.", alt:"I'll get back to you about this by email.", kw:["follow up","email"]},
+{id:"m09", cat:"meeting", ja:"期限は今月末です。間に合いますか。", en:"The deadline is the end of this month. Can you make it?", alt:"The deadline is the end of the month. Is that OK for you?", kw:["deadline","end of the month"]},
+{id:"m10", cat:"meeting", ja:"チームのみんなで協力して進めましょう。", en:"Let's work together as a team to move this forward.", alt:"Let's push this forward together as a team.", kw:["together","team"]},
+{id:"m11", cat:"meeting", ja:"すみません、聞き取れませんでした。もう一度お願いします。", en:"Sorry, I didn't catch that. Could you say it again?", alt:"I'm sorry, I missed that. Could you repeat it?", kw:["didn't catch","again"]},
+{id:"m12", cat:"meeting", ja:"では、来週の月曜日にまた集まりましょう。", en:"Let's meet again next Monday, then.", alt:"So, let's get together again next Monday.", kw:["meet","next Monday"]},
+// ---------- 接客・サロン (12) ----------
+{id:"s01", cat:"salon", ja:"いらっしゃいませ。ご予約はありますか。", en:"Welcome! Do you have an appointment?", alt:"Hello, welcome! Have you booked an appointment?", kw:["appointment"]},
+{id:"s02", cat:"salon", ja:"今日はどんなスタイルにしますか。", en:"What kind of style would you like today?", alt:"How would you like your hair done today?", kw:["style","today"]},
+{id:"s03", cat:"salon", ja:"長さはこのくらいでよろしいですか。", en:"Is this length OK for you?", alt:"Would you like it this length?", kw:["length"]},
+{id:"s04", cat:"salon", ja:"カラーは少し明るくしましょうか。", en:"Shall we make the color a little brighter?", alt:"How about going a little lighter with the color?", kw:["color","brighter"]},
+{id:"s05", cat:"salon", ja:"シャンプー台へご案内します。", en:"I'll take you to the shampoo area.", alt:"Let me show you to the shampoo station.", kw:["shampoo"]},
+{id:"s06", cat:"salon", ja:"お湯の温度はいかがですか。", en:"How's the water temperature?", alt:"Is the water temperature OK for you?", kw:["water","temperature"]},
+{id:"s07", cat:"salon", ja:"頭皮のマッサージもいかがですか。", en:"Would you also like a scalp massage?", alt:"How about adding a scalp massage?", kw:["scalp","massage"]},
+{id:"s08", cat:"salon", ja:"仕上がりを確認してください。", en:"Please check the finished look.", alt:"Could you take a look at the finished result?", kw:["check","finished"]},
+{id:"s09", cat:"salon", ja:"お会計はレジでお願いします。", en:"Please pay at the counter.", alt:"You can pay at the register.", kw:["pay","counter"]},
+{id:"s10", cat:"salon", ja:"次回のご予約もお取りしますか。", en:"Would you like to book your next appointment?", alt:"Shall I book your next visit now?", kw:["book","next appointment"]},
+{id:"s11", cat:"salon", ja:"トリートメントをすると、髪がもっとサラサラになりますよ。", en:"A treatment will make your hair much smoother.", alt:"With a treatment, your hair will feel a lot smoother.", kw:["treatment","smoother"]},
+{id:"s12", cat:"salon", ja:"ご来店ありがとうございました。またお越しください。", en:"Thank you for coming today. We hope to see you again.", alt:"Thanks for visiting us today. Please come again.", kw:["thank you","again"]},
+// ---------- 日常会話 (12) ----------
+{id:"d01", cat:"daily", ja:"おはようございます。今日はいい天気ですね。", en:"Good morning! It's nice weather today.", alt:"Good morning! It's a beautiful day today.", kw:["good morning","weather"]},
+{id:"d02", cat:"daily", ja:"昨日の夜はよく眠れましたか。", en:"Did you sleep well last night?", alt:"Did you get a good night's sleep?", kw:["sleep","last night"]},
+{id:"d03", cat:"daily", ja:"お昼は何を食べましたか。", en:"What did you have for lunch?", alt:"What did you eat for lunch?", kw:["lunch"]},
+{id:"d04", cat:"daily", ja:"週末は何をする予定ですか。", en:"What are you planning to do this weekend?", alt:"Do you have any plans for the weekend?", kw:["weekend","plans"]},
+{id:"d05", cat:"daily", ja:"この近くにおいしいレストランはありますか。", en:"Is there a good restaurant around here?", alt:"Are there any good places to eat near here?", kw:["restaurant","around here"]},
+{id:"d06", cat:"daily", ja:"すみません、トイレはどこですか。", en:"Excuse me, where is the bathroom?", alt:"Sorry, could you tell me where the restroom is?", kw:["bathroom","where"]},
+{id:"d07", cat:"daily", ja:"もう少し安くなりませんか。", en:"Could you make it a little cheaper?", alt:"Can you give me a small discount?", kw:["cheaper"]},
+{id:"d08", cat:"daily", ja:"家に帰ったら、まずシャワーを浴びます。", en:"When I get home, I take a shower first.", alt:"The first thing I do at home is take a shower.", kw:["home","shower"]},
+{id:"d09", cat:"daily", ja:"今日はとても疲れました。早く寝ます。", en:"I'm very tired today. I'll go to bed early.", alt:"I'm really tired today, so I'll turn in early.", kw:["tired","bed early"]},
+{id:"d10", cat:"daily", ja:"その映画、もう見ましたか。とても面白かったですよ。", en:"Have you seen that movie? It was really interesting.", alt:"Did you watch that movie? It was really good.", kw:["movie","interesting"]},
+{id:"d11", cat:"daily", ja:"財布を忘れてしまいました。", en:"I forgot my wallet.", alt:"I left my wallet at home.", kw:["forgot","wallet"]},
+{id:"d12", cat:"daily", ja:"明日の朝、8時に迎えに行きます。", en:"I'll pick you up at 8 tomorrow morning.", alt:"I'll come to get you at 8 tomorrow morning.", kw:["pick you up","8"]},
+// ---------- 電話・メール (12) ----------
+{id:"p01", cat:"phone", ja:"もしもし、リオです。", en:"Hello, this is Rio speaking.", alt:"Hi, this is Rio.", kw:["hello","Rio"]},
+{id:"p02", cat:"phone", ja:"今、お時間よろしいですか。", en:"Do you have a moment now?", alt:"Is now a good time to talk?", kw:["moment"]},
+{id:"p03", cat:"phone", ja:"申し訳ありません、電波が悪いです。もう一度お願いします。", en:"Sorry, the signal is bad. Could you say that again?", alt:"I'm sorry, the connection is bad. Could you repeat that?", kw:["signal","again"]},
+{id:"p04", cat:"phone", ja:"後ほど折り返しお電話します。", en:"I'll call you back later.", alt:"I'll return your call later.", kw:["call back","later"]},
+{id:"p05", cat:"phone", ja:"メールを送りましたので、ご確認ください。", en:"I've sent you an email, so please check it.", alt:"I just sent you an email. Please take a look.", kw:["sent","email","check"]},
+{id:"p06", cat:"phone", ja:"添付ファイルをご覧ください。", en:"Please see the attached file.", alt:"Please take a look at the attachment.", kw:["attached","file"]},
+{id:"p07", cat:"phone", ja:"ご返信ありがとうございます。", en:"Thank you for your reply.", alt:"Thanks for getting back to me.", kw:["thank you","reply"]},
+{id:"p08", cat:"phone", ja:"ご都合の良い日時を教えてください。", en:"Please let me know a date and time that works for you.", alt:"Could you tell me when you're free?", kw:["date","time"]},
+{id:"p09", cat:"phone", ja:"お手数ですが、もう一度送っていただけますか。", en:"Sorry for the trouble, but could you send it again?", alt:"I'm sorry, but could you resend it?", kw:["send","again"]},
+{id:"p10", cat:"phone", ja:"確認ができましたら、ご連絡ください。", en:"Please let me know once you've checked it.", alt:"Could you let me know after you've confirmed it?", kw:["let me know","checked"]},
+{id:"p11", cat:"phone", ja:"電話に出られなくてすみません。", en:"Sorry I couldn't answer the phone.", alt:"I'm sorry I missed your call.", kw:["sorry","phone"]},
+{id:"p12", cat:"phone", ja:"それでは、失礼いたします。", en:"Well then, I'll hang up now.", alt:"All right, I'll let you go now.", kw:["hang up"]},
+// ---------- スモールトーク (12) ----------
+{id:"t01", cat:"smalltalk", ja:"今日は暑いですね。", en:"It's hot today, isn't it?", alt:"It's really hot today.", kw:["hot","today"]},
+{id:"t02", cat:"smalltalk", ja:"セブに住んで何年になりますか。", en:"How long have you lived in Cebu?", alt:"How many years have you been in Cebu?", kw:["lived","Cebu"]},
+{id:"t03", cat:"smalltalk", ja:"休みの日は、よく海に行きます。", en:"On my days off, I often go to the beach.", alt:"I usually go to the beach on my days off.", kw:["days off","beach"]},
+{id:"t04", cat:"smalltalk", ja:"最近、面白いドラマを見ましたか。", en:"Have you watched any good shows lately?", alt:"Seen any good dramas recently?", kw:["shows","lately"]},
+{id:"t05", cat:"smalltalk", ja:"コーヒーと紅茶、どちらが好きですか。", en:"Which do you like better, coffee or tea?", alt:"Do you prefer coffee or tea?", kw:["coffee","tea"]},
+{id:"t06", cat:"smalltalk", ja:"週末は家族と過ごしました。", en:"I spent the weekend with my family.", alt:"I spent the weekend with family.", kw:["weekend","family"]},
+{id:"t07", cat:"smalltalk", ja:"その服、とても似合っていますね。", en:"That outfit looks great on you.", alt:"That really suits you.", kw:["looks great","you"]},
+{id:"t08", cat:"smalltalk", ja:"お子さんは何歳ですか。", en:"How old is your child?", alt:"How old are your kids?", kw:["how old","child"]},
+{id:"t09", cat:"smalltalk", ja:"フィリピンの食べ物で、何が一番好きですか。", en:"What's your favorite Filipino food?", alt:"Which Filipino dish do you like best?", kw:["favorite","Filipino food"]},
+{id:"t10", cat:"smalltalk", ja:"また今度、ゆっくり話しましょう。", en:"Let's talk more next time.", alt:"Let's catch up again soon.", kw:["talk","next time"]},
+{id:"t11", cat:"smalltalk", ja:"お疲れさまでした。", en:"Good work today!", alt:"Thanks for your hard work today!", kw:["good work"]},
+{id:"t12", cat:"smalltalk", ja:"気をつけて帰ってくださいね。", en:"Take care on your way home.", alt:"Have a safe trip home.", kw:["take care","home"]}
+];
+
+// ============================================================
+// ヘルパー
+// ============================================================
+const $ = id => document.getElementById(id);
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.style.display = "block";
+  clearTimeout(t._tm); t._tm = setTimeout(()=>{ t.style.display = "none"; }, 2600);
+}
+function loadLS(key, def){ try{ const v = JSON.parse(localStorage.getItem(key)); return v == null ? def : v; }catch(e){ return def; } }
+function saveLS(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+const byId = Object.fromEntries(DATA.map(d => [d.id, d]));
+function todayStr(){ const d = new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+
+// ============================================================
+// 採点（ローカル・無料）
+//  1) キーワード一致（60%）: 各問題の大事な単語・フレーズが回答に含まれるか
+//  2) 内容語の重なり（40%）: 模範解答の内容語がどれだけ回答に含まれるか
+//  どちらも大文字小文字・句読点・短縮形の違いを吸収する。
+// ============================================================
+function norm(s){
+  return (s || "").toLowerCase().replace(/[’‘]/g, "'").replace(/'/g, "")
+    .replace(/[^a-z0-9]+/g, " ").trim();
+}
+function toks(s){ return norm(s).split(" ").filter(Boolean); }
+// 内容語の判定で無視する語
+const STOP = new Set(("a an the is are am was were be been being to of in on at for with by and or but it its this that these those i you he she we they me him her us them my your his our their do does did can could will would should shall may might have has had not no so then as if when what how where who which there here please lets let ill im youre thats dont didnt cant couldnt wont isnt arent wasnt werent ve ll re d m s").split(" "));
+function scoreAnswer(user, item){
+  const uToks = toks(user);
+  const uSet = new Set(uToks);
+  if(!uToks.length) return {score:0, matchedKw:[], totalKw:item.kw.length, matchedWords:[], totalWords:0};
+  const matchedKw = item.kw.filter(k => { const w = toks(k); return w.length && w.every(x => uSet.has(x)); });
+  const kwScore = item.kw.length ? matchedKw.length / item.kw.length : 0;
+  const mWords = [...new Set(toks(item.en).filter(w => !STOP.has(w)))];
+  const matchedWords = mWords.filter(w => uSet.has(w));
+  const ovScore = mWords.length ? matchedWords.length / mWords.length : 0;
+  const score = Math.round(60 * kwScore + 40 * ovScore);
+  return {score, matchedKw, totalKw:item.kw.length, matchedWords, totalWords:mWords.length};
+}
+
+// ============================================================
+// 状態
+// ============================================================
+let curCat = loadLS("ie_cat", "all");   // 選択中のカテゴリ
+let pool = [];                          // 出題待ちの問題ID
+let current = null;                     // 出題中の問題
+let reviewMode = false;                 // 苦手だけドリル中か
+let answered = false;                   // この問題は答え済みか
+let startTime = 0, timerInt = null, elapsedSec = 0;
+let heardText = "";
+let listening = false, recog = null, autoSubmitTimer = null;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+// ============================================================
+// タブ
+// ============================================================
+function showTab(name){
+  ["drill","review","progress","settings"].forEach(n => {
+    $("sec-"+n).classList.toggle("on", n === name);
+    $("tab-"+n).classList.toggle("on", n === name);
+  });
+  if(name === "review") renderWeak();
+  if(name === "progress") renderProgress();
+  if(name === "settings") refreshKeyStatus();
+}
+
+// ============================================================
+// カテゴリ・出題
+// ============================================================
+function buildChips(){
+  const box = $("catChips"); box.innerHTML = "";
+  const mk = (key, label) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (curCat === key ? " on" : "");
+    b.textContent = label;
+    b.onclick = () => { curCat = key; saveLS("ie_cat", key); reviewMode = false; buildChips(); buildPool(); nextItem(); };
+    box.appendChild(b);
+  };
+  mk("all", "すべて（60問）");
+  Object.keys(CATS).forEach(k => mk(k, CATS[k]));
+}
+function shuffled(arr){ const a = arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function buildPool(){
+  const ids = DATA.filter(d => curCat === "all" || d.cat === curCat).map(d => d.id);
+  pool = shuffled(ids);
+}
+function shufflePool(){ pool = shuffled(pool); toast("シャッフルしました"); nextItem(); }
+function updatePoolInfo(){
+  const total = curCat === "all" ? 60 : DATA.filter(d => d.cat === curCat).length;
+  $("poolInfo").textContent = (reviewMode ? "復習モード" : CATS[curCat] || "すべて") + " ・ 残り " + pool.length + "問 / 全 " + total + "問";
+}
+function nextItem(){
+  stopListening();
+  answered = false;
+  clearTimeout(autoSubmitTimer);
+  if(!pool.length){ buildPool(); if(!pool.length){ toast("問題がありません"); return; } }
+  current = byId[pool.shift()];
+  $("promptCat").textContent = CATS[current.cat];
+  $("promptJa").textContent = current.ja;
+  $("heardBox").innerHTML = '<span class="ph">ここに聞き取った英語が表示されます</span>';
+  $("typeBox").value = "";
+  heardText = "";
+  $("resultCard").style.display = "none";
+  $("checkBtn").disabled = false;
+  updateStar();
+  updatePoolInfo();
+  startTime = performance.now();
+  clearInterval(timerInt);
+  timerInt = setInterval(() => { $("timer").textContent = ((performance.now() - startTime) / 1000).toFixed(1); }, 100);
+  $("micStatus").textContent = SR ? "マイクボタンを押して、英語で言ってください。" : "この端末では音声認識が使えません。下の入力欄にタイピングして練習できます。";
+  $("micBtn").disabled = !SR;
+}
+
+// ============================================================
+// 音声認識（Web Speech API・無料）
+// ============================================================
+function toggleMic(){ listening ? stopListening() : startListening(); }
+function startListening(){
+  if(!SR) return;
+  try{
+    recog = new SR();
+    recog.lang = "en-US";
+    recog.interimResults = true;
+    recog.maxAlternatives = 1;
+    recog.continuous = false;
+    recog.onresult = (e) => {
+      let interim = "", final = "";
+      for(let i = e.resultIndex; i < e.results.length; i++){
+        if(e.results[i].isFinal) final += e.results[i][0].transcript;
+        else interim += e.results[i][0].transcript;
+      }
+      const show = (final || interim).trim();
+      if(show) $("heardBox").textContent = show;
+      if(final){
+        heardText = final.trim();
+        $("micStatus").textContent = "聞き取りました。答え合わせします…";
+        clearTimeout(autoSubmitTimer);
+        autoSubmitTimer = setTimeout(() => { if(!answered) submitAnswer(); }, 700);
+      }
+    };
+    recog.onerror = (e) => {
+      stopListening();
+      if(e.error === "not-allowed" || e.error === "service-not-allowed")
+        toast("マイクの許可が必要です。ブラウザの設定でマイクを許可してください");
+      else if(e.error === "no-speech")
+        $("micStatus").textContent = "聞き取れませんでした。もう一度どうぞ。";
+      else if(e.error === "network")
+        toast("音声認識にはインターネット接続が必要です");
+      else
+        $("micStatus").textContent = "音声認識エラー：" + e.error;
+    };
+    recog.onend = () => { listening = false; $("micBtn").classList.remove("listening"); $("micBtn").textContent = "🎙️ 話す"; };
+    recog.start();
+    listening = true;
+    $("micBtn").classList.add("listening");
+    $("micBtn").textContent = "■ 停止";
+    $("micStatus").textContent = "聞いています…英語でどうぞ";
+  }catch(err){ toast("音声認識を開始できませんでした"); }
+}
+function stopListening(){
+  listening = false;
+  $("micBtn").classList.remove("listening");
+  $("micBtn").textContent = "🎙️ 話す";
+  if(recog){ try{ recog.stop(); }catch(e){} recog = null; }
+}
+// 模範解答を音声で聞く（端末の読み上げ・無料）
+function sayModel(){
+  if(!current) return;
+  if(!("speechSynthesis" in window)){ toast("この端末では読み上げが使えません"); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(current.en);
+  u.lang = "en-US"; u.rate = 0.9;
+  speechSynthesis.speak(u);
+}
+
+// ============================================================
+// 答え合わせ
+// ============================================================
+function submitAnswer(){
+  if(!current || answered) return;
+  const typed = $("typeBox").value.trim();
+  const userText = typed || heardText;
+  if(!userText){ toast("まず話すか、入力してください"); return; }
+  answered = true;
+  stopListening();
+  clearInterval(timerInt);
+  elapsedSec = (performance.now() - startTime) / 1000;
+  const r = scoreAnswer(userText, current);
+  recordResult(current.cat, r.score >= 80);
+  renderResult(userText, r, false);
+  // 50点未満は苦手リストへ / 80点以上はリストから外す
+  let weak = loadLS("ie_weak", []);
+  if(r.score < 50 && !weak.includes(current.id)){ weak.push(current.id); saveLS("ie_weak", weak); }
+  if(r.score >= 80 && weak.includes(current.id)){
+    weak = weak.filter(id => id !== current.id); saveLS("ie_weak", weak);
+    toast("80点以上！ 苦手リストから外れました 🎉");
+  }
+  renderWeakBadge();
+  if(loadLS("ie_gemini_key", "")) fetchGemini(current, userText, r.score);
+}
+function revealAnswer(){
+  if(!current || answered) return;
+  answered = true;
+  stopListening();
+  clearInterval(timerInt);
+  elapsedSec = (performance.now() - startTime) / 1000;
+  renderResult("", {score:null, matchedKw:[], totalKw:current.kw.length, matchedWords:[], totalWords:0}, true);
+}
+function renderResult(userText, r, revealed){
+  $("resultCard").style.display = "block";
+  $("checkBtn").disabled = true;
+  $("timeTaken").textContent = elapsedSec.toFixed(1) + " 秒";
+  $("yourAnswer").textContent = revealed ? "（答えを確認しました）" : userText;
+  $("modelAnswer").textContent = current.en;
+  $("altAnswer").textContent = current.alt;
+  const sn = $("scoreNum"), vd = $("verdict");
+  if(revealed){
+    sn.textContent = "—"; sn.className = "score";
+    vd.textContent = "答えを確認しました（採点なし）";
+    $("kwLine").textContent = "";
+  } else {
+    sn.textContent = r.score;
+    sn.className = "score " + (r.score >= 80 ? "good" : r.score >= 50 ? "mid" : "bad");
+    vd.textContent = r.score >= 80 ? "🎉 正解！よくできました" : r.score >= 50 ? "💪 あと少し！キーワードを確認しましょう" : "📝 苦手リストに追加しました。くり返し練習しましょう";
+    $("kwLine").innerHTML = "キーワード " + r.matchedKw.length + "/" + r.totalKw + "： " +
+      current.kw.map(k => r.matchedKw.includes(k) ? "<b>● " + esc(k) + "</b>" : "○ " + esc(k)).join("　");
+  }
+  $("aiBox").style.display = "none";
+  $("resultCard").scrollIntoView({behavior:"smooth", block:"nearest"});
+}
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+// ============================================================
+// Gemini AIフィードバック（任意・キーがあるときだけ）
+// ============================================================
+async function fetchGemini(item, userText, score){
+  const key = loadLS("ie_gemini_key", "");
+  if(!key) return;
+  $("aiBox").style.display = "block";
+  $("aiText").textContent = "AIフィードバックを取得中…";
+  const prompt = "あなたは英語の先生です。日本語の文を英語で言い換える練習を採点してください。\n" +
+    "日本語の文: 「" + item.ja + "」\n学習者の回答: \"" + userText + "\"\n模範解答: \"" + item.en + "\"\n" +
+    "ローカル採点: " + score + "点\n次の5つの見出しで、やさしい日本語で短く答えてください:\n" +
+    "1. スコア（100点満点で何点か、理由を一言）\n2. 良かった点\n3. 文法の修正（間違いがあれば）\n4. もっと自然な言い方\n5. ポイント（覚えておくコツを一言）";
+  try{
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(key), {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({contents:[{parts:[{text:prompt}]}], generationConfig:{temperature:0.7}})
+    });
+    const j = await res.json();
+    if(!res.ok) throw new Error(j.error && j.error.message || "API error");
+    const text = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || []).map(p => p.text || "").join("");
+    $("aiText").textContent = text || "回答を取得できませんでした";
+  }catch(e){
+    $("aiText").textContent = "AIフィードバックを取得できませんでした。キーや通信を確認してください。";
+  }
+}
+
+// ============================================================
+// ★ 苦手リスト
+// ============================================================
+function updateStar(){
+  const weak = loadLS("ie_weak", []);
+  const on = current && weak.includes(current.id);
+  $("starBtn").textContent = on ? "★" : "☆";
+  $("starBtn").classList.toggle("on", !!on);
+}
+function toggleStar(){
+  if(!current) return;
+  let weak = loadLS("ie_weak", []);
+  if(weak.includes(current.id)){ weak = weak.filter(id => id !== current.id); toast("苦手リストから外しました"); }
+  else { weak.push(current.id); toast("苦手リストに追加しました"); }
+  saveLS("ie_weak", weak);
+  updateStar(); renderWeakBadge();
+}
+function renderWeakBadge(){
+  const n = loadLS("ie_weak", []).length;
+  $("weakCount").textContent = n ? "(" + n + ")" : "";
+}
+function renderWeak(){
+  renderWeakBadge();
+  const weak = loadLS("ie_weak", []);
+  const box = $("weakList");
+  $("reviewBtn").disabled = !weak.length;
+  if(!weak.length){ box.innerHTML = '<p class="hint">苦手リストは空です。ドリルで50点未満だった問題や、★をつけた問題がここにたまります。</p>'; return; }
+  box.innerHTML = "";
+  weak.forEach(id => {
+    const d = byId[id]; if(!d) return;
+    const div = document.createElement("div");
+    div.className = "weakitem";
+    div.innerHTML = '<p class="ja2">' + esc(d.ja) + '</p><p class="en2">' + esc(d.en) + ' <span style="color:#9ca3af">（' + CATS[d.cat] + '）</span></p>';
+    const row = document.createElement("div");
+    row.className = "row";
+    const go = document.createElement("button");
+    go.className = "btn"; go.textContent = "この問題を練習";
+    go.onclick = () => { reviewMode = true; pool = [id]; showTab("drill"); nextItem(); };
+    const del = document.createElement("button");
+    del.className = "btn"; del.textContent = "外す";
+    del.onclick = () => { saveLS("ie_weak", loadLS("ie_weak", []).filter(x => x !== id)); renderWeak(); };
+    row.appendChild(go); row.appendChild(del);
+    div.appendChild(row);
+    box.appendChild(div);
+  });
+}
+function startReview(){
+  const weak = loadLS("ie_weak", []);
+  if(!weak.length){ toast("苦手リストは空です"); return; }
+  reviewMode = true;
+  pool = shuffled(weak);
+  showTab("drill");
+  nextItem();
+  toast("苦手だけドリルを開始します（" + weak.length + "問）");
+}
+function clearWeak(){
+  if(!loadLS("ie_weak", []).length) return;
+  if(!confirm("苦手リストをすべて空にしますか？")) return;
+  saveLS("ie_weak", []);
+  renderWeak();
+}
+
+// ============================================================
+// 進捗
+// ============================================================
+function recordResult(cat, correct){
+  const p = loadLS("ie_progress", {days:{}, stats:{}});
+  const t = todayStr();
+  p.days[t] = p.days[t] || {a:0, c:0};
+  p.days[t].a += 1;
+  if(correct) p.days[t].c += 1;
+  p.stats[cat] = p.stats[cat] || {a:0, c:0};
+  p.stats[cat].a += 1;
+  if(correct) p.stats[cat].c += 1;
+  saveLS("ie_progress", p);
+}
+function calcStreak(days){
+  let streak = 0;
+  const d = new Date();
+  // 今日まだやっていなければ、昨日から数える
+  const key = dt => dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0");
+  if(!days[key(d)] || !days[key(d)].a) d.setDate(d.getDate() - 1);
+  while(days[key(d)] && days[key(d)].a > 0){ streak++; d.setDate(d.getDate() - 1); }
+  return streak;
+}
+function renderProgress(){
+  const p = loadLS("ie_progress", {days:{}, stats:{}});
+  const t = todayStr();
+  const td = p.days[t] || {a:0, c:0};
+  $("stToday").textContent = td.a;
+  $("stCorrect").textContent = td.c;
+  $("stStreak").textContent = calcStreak(p.days) + "日";
+  let html = "<tr><th>カテゴリ</th><th>挑戦</th><th>正解</th><th>正解率</th></tr>";
+  let ta = 0, tc = 0;
+  Object.keys(CATS).forEach(k => {
+    const s = p.stats[k] || {a:0, c:0};
+    ta += s.a; tc += s.c;
+    html += "<tr><td>" + CATS[k] + "</td><td>" + s.a + "</td><td>" + s.c + "</td><td>" + (s.a ? Math.round(s.c / s.a * 100) + "%" : "—") + "</td></tr>";
+  });
+  html += "<tr><td><b>合計</b></td><td><b>" + ta + "</b></td><td><b>" + tc + "</b></td><td><b>" + (ta ? Math.round(tc / ta * 100) + "%" : "—") + "</b></td></tr>";
+  $("catTable").innerHTML = html;
+  const weakN = loadLS("ie_weak", []).length;
+  $("progressNote").textContent = "苦手リスト：" + weakN + "問 ／ 全60問。毎日1問でも続けると、連続日数がのびます。";
+}
+
+// ============================================================
+// 設定
+// ============================================================
+function refreshKeyStatus(){
+  const has = !!loadLS("ie_gemini_key", "");
+  $("keyStatus").textContent = has ? "✅ キーが登録されています。答え合わせのあとにAIフィードバックが表示されます。" : "キーは未登録です。ローカル採点だけで使えます。";
+}
+function saveKey(){
+  const k = $("geminiKey").value.trim();
+  if(!k){ toast("キーを入力してください"); return; }
+  saveLS("ie_gemini_key", k);
+  $("geminiKey").value = "";
+  refreshKeyStatus();
+  toast("キーを保存しました");
+}
+function clearKey(){
+  saveLS("ie_gemini_key", "");
+  refreshKeyStatus();
+  toast("キーを削除しました");
+}
+function resetAll(){
+  if(!confirm("進捗・苦手リスト・APIキーをすべて消しますか？")) return;
+  ["ie_weak","ie_progress","ie_gemini_key","ie_cat"].forEach(k => localStorage.removeItem(k));
+  curCat = "all"; reviewMode = false;
+  buildChips(); buildPool(); nextItem(); renderWeak(); renderProgress(); refreshKeyStatus();
+  toast("データを消しました");
+}
+
+// ============================================================
+// 初期化
+// ============================================================
+if("serviceWorker" in navigator){
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+buildChips();
+buildPool();
+nextItem();
+renderWeakBadge();
+renderProgress();
+refreshKeyStatus();
+</script>
+</body>
+</html>
