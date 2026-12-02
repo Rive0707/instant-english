@@ -106,7 +106,10 @@ footer{text-align:center;font-size:12px;color:#9ca3af;padding:16px}
       <button class="micbtn" id="micBtn" onclick="toggleMic()">🎙️ 話す</button>
       <button class="saybtn" onclick="sayModel()" title="模範解答を音声で聞く">🔊 お手本</button>
     </div>
-    <p class="hint" id="micStatus" style="margin:0">マイクボタンを押して、英語で言ってください。</p>
+    <p class="hint" id="micStatus" style="margin:0">マイクボタンを押して、英語で言ってください。話し終わったら ■ を押します。</p>
+    <div class="row" style="margin-top:6px">
+      <button class="btn" id="retryBtn" onclick="retryListen()" style="display:none">↻ 聞き取り直す</button>
+    </div>
     <div class="heard" id="heardBox"><span class="ph">ここに聞き取った英語が表示されます</span></div>
     <textarea id="typeBox" placeholder="話せないときはここに英語を入力（タイピングでもOK）"></textarea>
     <div class="row">
@@ -190,7 +193,8 @@ footer{text-align:center;font-size:12px;color:#9ca3af;padding:16px}
   </div>
   <div class="card">
     <h2 style="font-size:16px">🔊 音声について</h2>
-    <p class="hint">・🎙️話す： AndroidのChromeでは無料の音声認識が使えます（インターネット接続が必要です）。<br>
+    <p class="hint">・🎙️話す： AndroidのChromeでは無料の音声認識が使えます（インターネット接続が必要です）。話し終わったら ■ を押すと答え合わせします。途中で止まってしまったときは「↻ 聞き取り直す」でやり直せます。<br>
+    ・聞き取りが弱いとき： イヤホンのマイクが一番効きます。静かな場所で、口元にマイクを近づけて、はっきり・ゆっくり・一気に話すと認識されやすくなります。何度も聞き取れない文は、タイピングで練習できます。<br>
     ・iPhoneのSafariなど、音声認識が使えない端末では、下の入力欄にタイピングして練習できます。<br>
     ・🔊お手本： 端末の音声読み上げで模範解答を聞けます（無料・オフライン可）。</p>
   </div>
@@ -201,12 +205,12 @@ footer{text-align:center;font-size:12px;color:#9ca3af;padding:16px}
   </div>
   <div class="card">
     <h2 style="font-size:16px">このアプリについて</h2>
-    <p class="hint">瞬間英作文 v1.0 — 口頭英作文のトレーニングアプリ。例文はすべてオリジナルです。スピフル（市販アプリ）とは関係ありません。採点はキーワード一致による目安で、方向を当てるものではありません。まずデモ感覚で、気軽に試してください。</p>
+    <p class="hint">瞬間英作文 v1.1 — 口頭英作文のトレーニングアプリ。例文はすべてオリジナルです。スピフル（市販アプリ）とは関係ありません。採点はキーワード一致による目安で、文法の正しさを完全には判定しません。まずデモ感覚で、気軽に試してください。</p>
   </div>
 </section>
 
 </main>
-<footer>瞬間英作文 v1.0 ・ データはこの端末のみに保存されます</footer>
+<footer>瞬間英作文 v1.1 ・ データはこの端末のみに保存されます</footer>
 <div class="toast" id="toast"></div>
 <script>
 // ============================================================
@@ -227,15 +231,15 @@ const DATA = [
 {id:"m01", cat:"meeting", ja:"会議を始めましょう。今日は新しいプランについて話し合います。", en:"Let's start the meeting. Today, we'll discuss the new plan.", alt:"Let's get started. Today, we'll talk about the new plan.", kw:["start","meeting","plan"]},
 {id:"m02", cat:"meeting", ja:"まず、昨日の売上を確認します。", en:"First, let's check yesterday's sales.", alt:"To start, let's look at yesterday's sales figures.", kw:["check","sales"]},
 {id:"m03", cat:"meeting", ja:"この数字は先月より10%増えています。", en:"These numbers are up 10% from last month.", alt:"This figure is 10% higher than last month.", kw:["10","last month"]},
-{id:"m04", cat:"meeting", ja:"ご意見があれば、気軽にどうぞ。", en:"If you have any opinions, please feel free to share them.", alt:"Please feel free to share your thoughts.", kw:["opinions","feel free"]},
-{id:"m05", cat:"meeting", ja:"その案には賛成ですが、予算が問題です。", en:"I agree with that idea, but the budget is a problem.", alt:"I like the idea, but I'm worried about the budget.", kw:["agree","budget"]},
+{id:"m04", cat:"meeting", ja:"ご意見があれば、気軽にどうぞ。", en:"Please feel free to share your thoughts.", alt:"If you have any thoughts, please share them.", kw:["feel free","thoughts"]},
+{id:"m05", cat:"meeting", ja:"その案には賛成ですが、予算が問題です。", en:"I agree with that idea, but I'm worried about the budget.", alt:"I like the idea, but the budget is tight.", kw:["agree","budget"]},
 {id:"m06", cat:"meeting", ja:"来週までに資料を送ります。", en:"I'll send you the documents by next week.", alt:"I'll get the materials to you by next week.", kw:["send","documents","next week"]},
 {id:"m07", cat:"meeting", ja:"もう一度、ゆっくり説明していただけますか。", en:"Could you explain that again, more slowly?", alt:"Could you go over that again, a bit more slowly?", kw:["explain","again","slowly"]},
 {id:"m08", cat:"meeting", ja:"この件については、後でメールで連絡します。", en:"I'll follow up on this by email later.", alt:"I'll get back to you about this by email.", kw:["follow up","email"]},
 {id:"m09", cat:"meeting", ja:"期限は今月末です。間に合いますか。", en:"The deadline is the end of this month. Can you make it?", alt:"The deadline is the end of the month. Is that OK for you?", kw:["deadline","end of the month"]},
 {id:"m10", cat:"meeting", ja:"チームのみんなで協力して進めましょう。", en:"Let's work together as a team to move this forward.", alt:"Let's push this forward together as a team.", kw:["together","team"]},
 {id:"m11", cat:"meeting", ja:"すみません、聞き取れませんでした。もう一度お願いします。", en:"Sorry, I didn't catch that. Could you say it again?", alt:"I'm sorry, I missed that. Could you repeat it?", kw:["didn't catch","again"]},
-{id:"m12", cat:"meeting", ja:"では、来週の月曜日にまた集まりましょう。", en:"Let's meet again next Monday, then.", alt:"So, let's get together again next Monday.", kw:["meet","next Monday"]},
+{id:"m12", cat:"meeting", ja:"では、来週の月曜日にまた集まりましょう。", en:"Let's meet again next Monday.", alt:"So, let's get together again next Monday.", kw:["meet","next Monday"]},
 // ---------- 接客・サロン (12) ----------
 {id:"s01", cat:"salon", ja:"いらっしゃいませ。ご予約はありますか。", en:"Welcome! Do you have an appointment?", alt:"Hello, welcome! Have you booked an appointment?", kw:["appointment"]},
 {id:"s02", cat:"salon", ja:"今日はどんなスタイルにしますか。", en:"What kind of style would you like today?", alt:"How would you like your hair done today?", kw:["style","today"]},
@@ -250,13 +254,13 @@ const DATA = [
 {id:"s11", cat:"salon", ja:"トリートメントをすると、髪がもっとサラサラになりますよ。", en:"A treatment will make your hair much smoother.", alt:"With a treatment, your hair will feel a lot smoother.", kw:["treatment","smoother"]},
 {id:"s12", cat:"salon", ja:"ご来店ありがとうございました。またお越しください。", en:"Thank you for coming today. We hope to see you again.", alt:"Thanks for visiting us today. Please come again.", kw:["thank you","again"]},
 // ---------- 日常会話 (12) ----------
-{id:"d01", cat:"daily", ja:"おはようございます。今日はいい天気ですね。", en:"Good morning! It's nice weather today.", alt:"Good morning! It's a beautiful day today.", kw:["good morning","weather"]},
+{id:"d01", cat:"daily", ja:"おはようございます。今日はいい天気ですね。", en:"Good morning! It's a beautiful day today.", alt:"Good morning! The weather's nice today.", kw:["good morning","beautiful day"]},
 {id:"d02", cat:"daily", ja:"昨日の夜はよく眠れましたか。", en:"Did you sleep well last night?", alt:"Did you get a good night's sleep?", kw:["sleep","last night"]},
 {id:"d03", cat:"daily", ja:"お昼は何を食べましたか。", en:"What did you have for lunch?", alt:"What did you eat for lunch?", kw:["lunch"]},
 {id:"d04", cat:"daily", ja:"週末は何をする予定ですか。", en:"What are you planning to do this weekend?", alt:"Do you have any plans for the weekend?", kw:["weekend","plans"]},
 {id:"d05", cat:"daily", ja:"この近くにおいしいレストランはありますか。", en:"Is there a good restaurant around here?", alt:"Are there any good places to eat near here?", kw:["restaurant","around here"]},
 {id:"d06", cat:"daily", ja:"すみません、トイレはどこですか。", en:"Excuse me, where is the bathroom?", alt:"Sorry, could you tell me where the restroom is?", kw:["bathroom","where"]},
-{id:"d07", cat:"daily", ja:"もう少し安くなりませんか。", en:"Could you make it a little cheaper?", alt:"Can you give me a small discount?", kw:["cheaper"]},
+{id:"d07", cat:"daily", ja:"もう少し安くなりませんか。", en:"Could you give me a discount?", alt:"Is there any discount available?", kw:["discount"]},
 {id:"d08", cat:"daily", ja:"家に帰ったら、まずシャワーを浴びます。", en:"When I get home, I take a shower first.", alt:"The first thing I do at home is take a shower.", kw:["home","shower"]},
 {id:"d09", cat:"daily", ja:"今日はとても疲れました。早く寝ます。", en:"I'm very tired today. I'll go to bed early.", alt:"I'm really tired today, so I'll turn in early.", kw:["tired","bed early"]},
 {id:"d10", cat:"daily", ja:"その映画、もう見ましたか。とても面白かったですよ。", en:"Have you seen that movie? It was really interesting.", alt:"Did you watch that movie? It was really good.", kw:["movie","interesting"]},
@@ -274,7 +278,7 @@ const DATA = [
 {id:"p09", cat:"phone", ja:"お手数ですが、もう一度送っていただけますか。", en:"Sorry for the trouble, but could you send it again?", alt:"I'm sorry, but could you resend it?", kw:["send","again"]},
 {id:"p10", cat:"phone", ja:"確認ができましたら、ご連絡ください。", en:"Please let me know once you've checked it.", alt:"Could you let me know after you've confirmed it?", kw:["let me know","checked"]},
 {id:"p11", cat:"phone", ja:"電話に出られなくてすみません。", en:"Sorry I couldn't answer the phone.", alt:"I'm sorry I missed your call.", kw:["sorry","phone"]},
-{id:"p12", cat:"phone", ja:"それでは、失礼いたします。", en:"Well then, I'll hang up now.", alt:"All right, I'll let you go now.", kw:["hang up"]},
+{id:"p12", cat:"phone", ja:"それでは、失礼いたします。", en:"Thank you for your time. Goodbye.", alt:"All right, I'll let you go now.", kw:["thank you","goodbye"]},
 // ---------- スモールトーク (12) ----------
 {id:"t01", cat:"smalltalk", ja:"今日は暑いですね。", en:"It's hot today, isn't it?", alt:"It's really hot today.", kw:["hot","today"]},
 {id:"t02", cat:"smalltalk", ja:"セブに住んで何年になりますか。", en:"How long have you lived in Cebu?", alt:"How many years have you been in Cebu?", kw:["lived","Cebu"]},
@@ -286,7 +290,7 @@ const DATA = [
 {id:"t08", cat:"smalltalk", ja:"お子さんは何歳ですか。", en:"How old is your child?", alt:"How old are your kids?", kw:["how old","child"]},
 {id:"t09", cat:"smalltalk", ja:"フィリピンの食べ物で、何が一番好きですか。", en:"What's your favorite Filipino food?", alt:"Which Filipino dish do you like best?", kw:["favorite","Filipino food"]},
 {id:"t10", cat:"smalltalk", ja:"また今度、ゆっくり話しましょう。", en:"Let's talk more next time.", alt:"Let's catch up again soon.", kw:["talk","next time"]},
-{id:"t11", cat:"smalltalk", ja:"お疲れさまでした。", en:"Good work today!", alt:"Thanks for your hard work today!", kw:["good work"]},
+{id:"t11", cat:"smalltalk", ja:"お疲れさまでした。", en:"Thanks for your hard work today!", alt:"Good job today!", kw:["hard work"]},
 {id:"t12", cat:"smalltalk", ja:"気をつけて帰ってくださいね。", en:"Take care on your way home.", alt:"Have a safe trip home.", kw:["take care","home"]}
 ];
 
@@ -339,6 +343,7 @@ let reviewMode = false;                 // 苦手だけドリル中か
 let answered = false;                   // この問題は答え済みか
 let startTime = 0, timerInt = null, elapsedSec = 0;
 let heardText = "";
+let finalCands = [];   // 聞き取った候補（複数あるときは一番合うものを採点に使う）
 let listening = false, recog = null, autoSubmitTimer = null;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -391,6 +396,8 @@ function nextItem(){
   $("heardBox").innerHTML = '<span class="ph">ここに聞き取った英語が表示されます</span>';
   $("typeBox").value = "";
   heardText = "";
+  finalCands = [];
+  $("retryBtn").style.display = "none";
   $("resultCard").style.display = "none";
   $("checkBtn").disabled = false;
   updateStar();
@@ -398,7 +405,7 @@ function nextItem(){
   startTime = performance.now();
   clearInterval(timerInt);
   timerInt = setInterval(() => { $("timer").textContent = ((performance.now() - startTime) / 1000).toFixed(1); }, 100);
-  $("micStatus").textContent = SR ? "マイクボタンを押して、英語で言ってください。" : "この端末では音声認識が使えません。下の入力欄にタイピングして練習できます。";
+  $("micStatus").textContent = SR ? "マイクボタンを押して、英語で言ってください。終わったら ■ を押します。" : "この端末では音声認識が使えません。下の入力欄にタイピングして練習できます。";
   $("micBtn").disabled = !SR;
 }
 
@@ -412,22 +419,25 @@ function startListening(){
     recog = new SR();
     recog.lang = "en-US";
     recog.interimResults = true;
-    recog.maxAlternatives = 1;
-    recog.continuous = false;
+    recog.maxAlternatives = 5;   // 候補を複数もらい、一番合うものを採点に使う
+    recog.continuous = true;     // 途中の無音で切れないようにする
     recog.onresult = (e) => {
-      let interim = "", final = "";
+      let interim = "";
       for(let i = e.resultIndex; i < e.results.length; i++){
-        if(e.results[i].isFinal) final += e.results[i][0].transcript;
-        else interim += e.results[i][0].transcript;
+        const r = e.results[i];
+        if(r.isFinal){
+          for(let j = 0; j < r.length; j++){
+            const t = r[j].transcript.trim();
+            if(t && !finalCands.includes(t)) finalCands.push(t);
+          }
+        } else {
+          interim += r[0].transcript;
+        }
       }
-      const show = (final || interim).trim();
+      // 表示は「確定した文＋今話している途中」を出す
+      const show = ((finalCands[finalCands.length - 1] || "") + " " + interim).trim();
       if(show) $("heardBox").textContent = show;
-      if(final){
-        heardText = final.trim();
-        $("micStatus").textContent = "聞き取りました。答え合わせします…";
-        clearTimeout(autoSubmitTimer);
-        autoSubmitTimer = setTimeout(() => { if(!answered) submitAnswer(); }, 700);
-      }
+      if(finalCands.length) $("retryBtn").style.display = "";
     };
     recog.onerror = (e) => {
       stopListening();
@@ -440,12 +450,22 @@ function startListening(){
       else
         $("micStatus").textContent = "音声認識エラー：" + e.error;
     };
-    recog.onend = () => { listening = false; $("micBtn").classList.remove("listening"); $("micBtn").textContent = "🎙️ 話す"; };
+    recog.onend = () => {
+      listening = false;
+      $("micBtn").classList.remove("listening");
+      $("micBtn").textContent = "🎙️ 話す";
+      // ユーザーが■で止めたときは、そのまま答え合わせへ
+      if(!answered && finalCands.length){
+        $("micStatus").textContent = "聞き取りました。答え合わせします…";
+        clearTimeout(autoSubmitTimer);
+        autoSubmitTimer = setTimeout(() => { if(!answered) submitAnswer(); }, 400);
+      }
+    };
     recog.start();
     listening = true;
     $("micBtn").classList.add("listening");
     $("micBtn").textContent = "■ 停止";
-    $("micStatus").textContent = "聞いています…英語でどうぞ";
+    $("micStatus").textContent = "聞いています…英語でどうぞ。終わったら ■ を押してください";
   }catch(err){ toast("音声認識を開始できませんでした"); }
 }
 function stopListening(){
@@ -453,6 +473,14 @@ function stopListening(){
   $("micBtn").classList.remove("listening");
   $("micBtn").textContent = "🎙️ 話す";
   if(recog){ try{ recog.stop(); }catch(e){} recog = null; }
+}
+// 聞き取り直す：今の候補を捨ててもう一度マイクを起動
+function retryListen(){
+  finalCands = [];
+  heardText = "";
+  $("heardBox").innerHTML = '<span class="ph">ここに聞き取った英語が表示されます</span>';
+  $("retryBtn").style.display = "none";
+  if(!listening) startListening();
 }
 // 模範解答を音声で聞く（端末の読み上げ・無料）
 function sayModel(){
@@ -470,7 +498,16 @@ function sayModel(){
 function submitAnswer(){
   if(!current || answered) return;
   const typed = $("typeBox").value.trim();
-  const userText = typed || heardText;
+  // 音声の候補が複数あるときは、採点が一番高いものを採用する
+  let heardBest = "";
+  if(finalCands.length){
+    let bestScore = -1;
+    finalCands.forEach(c => {
+      const sc = scoreAnswer(c, current).score;
+      if(sc > bestScore){ bestScore = sc; heardBest = c; }
+    });
+  }
+  const userText = typed || heardBest || heardText;
   if(!userText){ toast("まず話すか、入力してください"); return; }
   answered = true;
   stopListening();
