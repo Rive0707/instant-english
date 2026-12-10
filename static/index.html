@@ -198,7 +198,7 @@ footer{text-align:center;font-size:12px;color:#9ca3af;padding:16px}
   <div class="card">
     <h2 style="font-size:16px">🔊 音声について</h2>
     <p class="hint">・🎙️話す： AndroidのChromeでは無料の音声認識が使えます（インターネット接続が必要です）。話し終わったら ■ を押すと、聞き取りの候補が表示されます。合っているものをタップして「答え合わせ」を押してください。途中で止まってしまったときは自動で続けます（最大5回まで）。「↻ 聞き取り直す」でやり直せます。<br>
-    ・聞き取りが弱いとき： イヤホンのマイクが一番効きます。静かな場所で、口元にマイクを近づけて、はっきり・ゆっくり・一気に話すと認識されやすくなります。採点は単数・複数や過去形の違いを吸収します。何度も聞き取れない文は、タイピングで練習できます。タイマーは、マイクを押したとき（または入力し始めたとき）に動き始めます。<br>
+    ・聞き取りが弱いとき： イヤホンのマイクが一番効きます。静かな場所で、口元にマイクを近づけて、はっきり・ゆっくり・一気に話すと認識されやすくなります。採点は単数・複数や過去形の違いを吸収します。考えながら話しても大丈夫です。途中で止まっても、話した分はつながって残ります。何度も聞き取れない文は、タイピングで練習できます。タイマーは、マイクを押したとき（または入力し始めたとき）に動き始めます。<br>
     ・iPhoneのSafariなど、音声認識が使えない端末では、下の入力欄にタイピングして練習できます。<br>
     ・🔊お手本： 端末の音声読み上げで模範解答を聞けます（無料・オフライン可）。</p>
   </div>
@@ -209,12 +209,12 @@ footer{text-align:center;font-size:12px;color:#9ca3af;padding:16px}
   </div>
   <div class="card">
     <h2 style="font-size:16px">このアプリについて</h2>
-    <p class="hint">瞬間英作文 v1.3 — 口頭英作文のトレーニングアプリ。例文はすべてオリジナルです。スピフル（市販アプリ）とは関係ありません。採点はキーワード一致による目安で、文法の正しさを完全には判定しません。まずデモ感覚で、気軽に試してください。</p>
+    <p class="hint">瞬間英作文 v1.4 — 口頭英作文のトレーニングアプリ。例文はすべてオリジナルです。スピフル（市販アプリ）とは関係ありません。採点はキーワード一致による目安で、文法の正しさを完全には判定しません。まずデモ感覚で、気軽に試してください。</p>
   </div>
 </section>
 
 </main>
-<footer>瞬間英作文 v1.3 ・ データはこの端末のみに保存されます</footer>
+<footer>瞬間英作文 v1.4 ・ データはこの端末のみに保存されます</footer>
 <div class="toast" id="toast"></div>
 <script>
 // ============================================================
@@ -368,7 +368,8 @@ let reviewMode = false;                 // 苦手だけドリル中か
 let answered = false;                   // この問題は答え済みか
 let startTime = 0, timerInt = null, elapsedSec = 0, timerStarted = false;
 let heardText = "";
-let finalCands = [];   // 聞き取った候補（複数あるときは一番合うものを採点に使う）
+let finalCands = [];   // 聞き取った文の断片（途中の無言で区切られた分も、順につないで1文にする）
+let lastAlts = [];     // 最後の断片の言い換え候補（最大5つ）
 let selectedHeard = ""; // ユーザーが候補から選んだ文（未選択なら自動で一番合うものを採用）
 let listening = false, recog = null, autoSubmitTimer = null;
 let listenSession = 0;   // 認識セッションの通し番号（古いonendを無視するため）
@@ -421,7 +422,7 @@ function nextItem(){
   answered = false;
   clearTimeout(autoSubmitTimer);
   clearTimeout(restartTimer);
-  userStopped = false; autoRestarts = 0; selectedHeard = "";
+  userStopped = false; autoRestarts = 0; selectedHeard = ""; lastAlts = [];
   $("candBox").style.display = "none"; $("candBox").innerHTML = "";
   if(!pool.length){ buildPool(); if(!pool.length){ toast("問題がありません"); return; } }
   current = byId[pool.shift()];
@@ -458,19 +459,21 @@ function startTimer(){
 //  v1.3の改善：(3)無音エラー（no-speech）でも自動で再開する
 //              (4)再開の起動に失敗したら黙ってリトライする
 //              (5)タイマーは話し始めたときに開始する
+//  v1.4の改善：(6)考えながら話しても大丈夫にする。無言で区切られた断片をつないで1文にする
+//              (7)自動再開の上限を5回→20回に増やす
 // ============================================================
 function toggleMic(){ listening ? stopListening(true) : startListening(false); }
 // 自然停止からの再開（onend／no-speechの両方から呼ぶ）
 function scheduleRestart(){
   if(answered || userStopped) return;
   clearTimeout(restartTimer);
-  if(autoRestarts < 5){
+  if(autoRestarts < 20){
     autoRestarts++;
     $("micStatus").textContent = "聞き取りが止まったので、続けています…話してください。";
     restartTimer = setTimeout(() => { if(!answered && !userStopped) startListening(true); }, 300);
   } else {
     stopListening(false);
-    $("micStatus").textContent = "聞き取りが止まりました。もう一度🎙️を押してください。";
+    $("micStatus").textContent = "聞き取りが止まりました。話しかけた分は残っています。🎙️を押すと続きから話せます。";
   }
 }
 function startListening(isRestart){
@@ -490,16 +493,24 @@ function startListening(isRestart){
       for(let i = e.resultIndex; i < e.results.length; i++){
         const r = e.results[i];
         if(r.isFinal){
+          // 1つの断片の言い換え候補を保存する
+          const alts = [];
           for(let j = 0; j < r.length; j++){
             const t = r[j].transcript.trim();
-            if(t && !finalCands.includes(t)) finalCands.push(t);
+            if(t && !alts.includes(t)) alts.push(t);
+          }
+          if(alts.length){
+            lastAlts = alts;
+            const top = alts[0];
+            // 連続する重複（再開時の再認識など）を除いて断片として追加する
+            if(top !== finalCands[finalCands.length - 1]) finalCands.push(top);
           }
         } else {
           interim += r[0].transcript;
         }
       }
-      // 表示は「確定した文＋今話している途中」を出す
-      const show = ((finalCands[finalCands.length - 1] || "") + " " + interim).trim();
+      // 表示は「ここまでの確定文（断片をつないだもの）＋今話している途中」を出す
+      const show = (finalCands.join(" ") + " " + interim).trim();
       if(show) $("heardBox").textContent = show;
       if(finalCands.length) $("retryBtn").style.display = "";
     };
@@ -564,11 +575,17 @@ function stopListening(userInitiated){
   $("micBtn").textContent = "🎙️ 話す";
   if(recog){ try{ recog.stop(); }catch(e){} recog = null; }
 }
-// 候補を表示する：一番合うものを初期選択にする
+// 候補を表示する：断片をつないだ全文を第一候補にし、最後の断片の言い換えも出す
 function renderCandidates(){
   const box = $("candBox");
-  const uniq = [...new Set(finalCands.map(c => c.trim()).filter(Boolean))].slice(0, 5);
-  if(!uniq.length){ box.style.display = "none"; box.innerHTML = ""; return; }
+  if(!finalCands.length){ box.style.display = "none"; box.innerHTML = ""; return; }
+  const joined = finalCands.join(" ");
+  const cands = [joined];
+  lastAlts.forEach(a => {
+    const v = [...finalCands.slice(0, -1), a].join(" ").trim();
+    if(v && !cands.includes(v)) cands.push(v);
+  });
+  const uniq = cands.slice(0, 5);
   // 一番合う候補を初期選択にする
   let best = uniq[0], bestScore = -1;
   uniq.forEach(c => { const sc = scoreAnswer(c, current).score; if(sc > bestScore){ bestScore = sc; best = c; } });
@@ -594,6 +611,7 @@ function retryListen(){
   finalCands = [];
   heardText = "";
   selectedHeard = "";
+  lastAlts = [];
   $("candBox").style.display = "none"; $("candBox").innerHTML = "";
   $("heardBox").innerHTML = '<span class="ph">ここに聞き取った英語が表示されます</span>';
   $("retryBtn").style.display = "none";
@@ -618,11 +636,8 @@ function submitAnswer(){
   // 音声の候補が複数あるときは、ユーザーが選んだもの（未選択なら採点が一番高いもの）を採用する
   let heardBest = selectedHeard || "";
   if(!heardBest && finalCands.length){
-    let bestScore = -1;
-    finalCands.forEach(c => {
-      const sc = scoreAnswer(c, current).score;
-      if(sc > bestScore){ bestScore = sc; heardBest = c; }
-    });
+    // 候補が表示されなかった場合：断片をつないだ全文で採点する
+    heardBest = finalCands.join(" ");
   }
   const userText = typed || heardBest || heardText;
   if(!userText){ toast("まず話すか、入力してください"); return; }
