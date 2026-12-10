@@ -198,7 +198,7 @@ footer{text-align:center;font-size:12px;color:#9ca3af;padding:16px}
   <div class="card">
     <h2 style="font-size:16px">🔊 音声について</h2>
     <p class="hint">・🎙️話す： AndroidのChromeでは無料の音声認識が使えます（インターネット接続が必要です）。話し終わったら ■ を押すと、聞き取りの候補が表示されます。合っているものをタップして「答え合わせ」を押してください。途中で止まってしまったときは自動で続けます（最大5回まで）。「↻ 聞き取り直す」でやり直せます。<br>
-    ・聞き取りが弱いとき： イヤホンのマイクが一番効きます。静かな場所で、口元にマイクを近づけて、はっきり・ゆっくり・一気に話すと認識されやすくなります。採点は単数・複数や過去形の違いを吸収します。何度も聞き取れない文は、タイピングで練習できます。<br>
+    ・聞き取りが弱いとき： イヤホンのマイクが一番効きます。静かな場所で、口元にマイクを近づけて、はっきり・ゆっくり・一気に話すと認識されやすくなります。採点は単数・複数や過去形の違いを吸収します。何度も聞き取れない文は、タイピングで練習できます。タイマーは、マイクを押したとき（または入力し始めたとき）に動き始めます。<br>
     ・iPhoneのSafariなど、音声認識が使えない端末では、下の入力欄にタイピングして練習できます。<br>
     ・🔊お手本： 端末の音声読み上げで模範解答を聞けます（無料・オフライン可）。</p>
   </div>
@@ -209,12 +209,12 @@ footer{text-align:center;font-size:12px;color:#9ca3af;padding:16px}
   </div>
   <div class="card">
     <h2 style="font-size:16px">このアプリについて</h2>
-    <p class="hint">瞬間英作文 v1.2 — 口頭英作文のトレーニングアプリ。例文はすべてオリジナルです。スピフル（市販アプリ）とは関係ありません。採点はキーワード一致による目安で、文法の正しさを完全には判定しません。まずデモ感覚で、気軽に試してください。</p>
+    <p class="hint">瞬間英作文 v1.3 — 口頭英作文のトレーニングアプリ。例文はすべてオリジナルです。スピフル（市販アプリ）とは関係ありません。採点はキーワード一致による目安で、文法の正しさを完全には判定しません。まずデモ感覚で、気軽に試してください。</p>
   </div>
 </section>
 
 </main>
-<footer>瞬間英作文 v1.2 ・ データはこの端末のみに保存されます</footer>
+<footer>瞬間英作文 v1.3 ・ データはこの端末のみに保存されます</footer>
 <div class="toast" id="toast"></div>
 <script>
 // ============================================================
@@ -366,7 +366,7 @@ let pool = [];                          // 出題待ちの問題ID
 let current = null;                     // 出題中の問題
 let reviewMode = false;                 // 苦手だけドリル中か
 let answered = false;                   // この問題は答え済みか
-let startTime = 0, timerInt = null, elapsedSec = 0;
+let startTime = 0, timerInt = null, elapsedSec = 0, timerStarted = false;
 let heardText = "";
 let finalCands = [];   // 聞き取った候補（複数あるときは一番合うものを採点に使う）
 let selectedHeard = ""; // ユーザーが候補から選んだ文（未選択なら自動で一番合うものを採用）
@@ -374,6 +374,7 @@ let listening = false, recog = null, autoSubmitTimer = null;
 let listenSession = 0;   // 認識セッションの通し番号（古いonendを無視するため）
 let userStopped = false; // ■ボタンで止めたかどうか
 let autoRestarts = 0;    // 自然停止からの自動再開回数
+let restartAttempts = 0; // 再開時の起動リトライ回数
 let restartTimer = null;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -435,23 +436,48 @@ function nextItem(){
   $("checkBtn").disabled = false;
   updateStar();
   updatePoolInfo();
+  // タイマーは問題表示では動かさない。話し始めたとき（マイク／タイピング）に開始する
+  clearInterval(timerInt); timerInt = null; timerStarted = false;
+  $("timer").textContent = "0.0";
+  $("micStatus").textContent = SR ? "マイクボタンを押して、英語で言ってください。終わったら ■ を押します。" : "この端末では音声認識が使えません。下の入力欄にタイピングして練習できます。";
+  $("micBtn").disabled = !SR;
+}
+// 回答の計測開始（マイクを押したとき／タイプし始めたとき）
+function startTimer(){
+  if(timerStarted) return;
+  timerStarted = true;
   startTime = performance.now();
   clearInterval(timerInt);
   timerInt = setInterval(() => { $("timer").textContent = ((performance.now() - startTime) / 1000).toFixed(1); }, 100);
-  $("micStatus").textContent = SR ? "マイクボタンを押して、英語で言ってください。終わったら ■ を押します。" : "この端末では音声認識が使えません。下の入力欄にタイピングして練習できます。";
-  $("micBtn").disabled = !SR;
 }
 
 // ============================================================
 // 音声認識（Web Speech API・無料）
 //  v1.2の改善：(1)自然に止まったら自動で再開（■で止めたときだけ候補表示へ）
 //              (2)候補を最大5つ表示し、タップで選び直せる
+//  v1.3の改善：(3)無音エラー（no-speech）でも自動で再開する
+//              (4)再開の起動に失敗したら黙ってリトライする
+//              (5)タイマーは話し始めたときに開始する
 // ============================================================
 function toggleMic(){ listening ? stopListening(true) : startListening(false); }
+// 自然停止からの再開（onend／no-speechの両方から呼ぶ）
+function scheduleRestart(){
+  if(answered || userStopped) return;
+  clearTimeout(restartTimer);
+  if(autoRestarts < 5){
+    autoRestarts++;
+    $("micStatus").textContent = "聞き取りが止まったので、続けています…話してください。";
+    restartTimer = setTimeout(() => { if(!answered && !userStopped) startListening(true); }, 300);
+  } else {
+    stopListening(false);
+    $("micStatus").textContent = "聞き取りが止まりました。もう一度🎙️を押してください。";
+  }
+}
 function startListening(isRestart){
   if(!SR) return;
+  if(isRestart && listening) return; // すでに聞いている最中の二重起動を防ぐ
   try{
-    if(!isRestart){ userStopped = false; autoRestarts = 0; }
+    if(!isRestart){ userStopped = false; autoRestarts = 0; restartAttempts = 0; }
     clearTimeout(restartTimer);
     const s = ++listenSession;
     recog = new SR();
@@ -479,15 +505,20 @@ function startListening(isRestart){
     };
     recog.onerror = (e) => {
       if(userStopped) return; // ■で止めたときの終了はエラーではない
-      stopListening(false);
-      if(e.error === "not-allowed" || e.error === "service-not-allowed")
+      if(e.error === "not-allowed" || e.error === "service-not-allowed"){
+        stopListening(false);
         toast("マイクの許可が必要です。ブラウザの設定でマイクを許可してください");
-      else if(e.error === "no-speech")
-        $("micStatus").textContent = "聞き取れませんでした。もう一度どうぞ。";
-      else if(e.error === "network")
+      }
+      else if(e.error === "no-speech" || e.error === "aborted")
+        scheduleRestart(); // 無音で止まったときも自動で再開する
+      else if(e.error === "network"){
+        stopListening(false);
         toast("音声認識にはインターネット接続が必要です");
-      else
+      }
+      else {
+        stopListening(false);
         $("micStatus").textContent = "音声認識エラー：" + e.error;
+      }
     };
     recog.onend = () => {
       if(s !== listenSession) return; // 古いセッションの終了は無視
@@ -506,20 +537,23 @@ function startListening(isRestart){
         return;
       }
       // 自然に止まったとき：まだ話す途中かもしれないので自動で再開する
-      if(autoRestarts < 5){
-        autoRestarts++;
-        $("micStatus").textContent = "聞き取りが止まったので、続けています…話してください。";
-        restartTimer = setTimeout(() => { if(!answered && !userStopped) startListening(true); }, 300);
-      } else {
-        $("micStatus").textContent = "聞き取りが止まりました。もう一度🎙️を押してください。";
-      }
+      scheduleRestart();
     };
     recog.start();
+    restartAttempts = 0;
     listening = true;
+    startTimer();
     $("micBtn").classList.add("listening");
     $("micBtn").textContent = "■ 停止";
     $("micStatus").textContent = isRestart ? "聞いています…続けてどうぞ。終わったら ■ を押してください" : "聞いています…英語でどうぞ。終わったら ■ を押してください";
-  }catch(err){ toast("音声認識を開始できませんでした"); }
+  }catch(err){
+    if(isRestart && restartAttempts < 3){
+      restartAttempts++;
+      restartTimer = setTimeout(() => { if(!answered && !userStopped) startListening(true); }, 800);
+    } else {
+      toast("音声認識を開始できませんでした");
+    }
+  }
 }
 function stopListening(userInitiated){
   listening = false;
@@ -814,6 +848,8 @@ nextItem();
 renderWeakBadge();
 renderProgress();
 refreshKeyStatus();
+// タイピングで回答し始めたときもタイマーを開始する
+$("typeBox").addEventListener("input", () => { if(!timerStarted && !answered) startTimer(); });
 </script>
 </body>
 </html>
