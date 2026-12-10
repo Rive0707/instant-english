@@ -39,6 +39,9 @@ h2{font-size:18px;margin:4px 0 12px}
 .saybtn{padding:16px 12px;border-radius:12px;border:1px solid #d1d5db;background:#fff;font-size:15px;cursor:pointer}
 .heard{background:#f0fdfa;border:1px dashed #99f6e4;border-radius:8px;padding:10px;font-size:15px;min-height:44px;margin:6px 0}
 .heard .ph{color:#9ca3af;font-size:13px}
+.cand{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.cand button{padding:8px 12px;border-radius:999px;border:1px solid #d1d5db;background:#fff;font-size:14px;cursor:pointer}
+.cand button.sel{background:#0d9488;color:#fff;border-color:#0d9488}
 textarea{width:100%;padding:12px;border:1px solid #d1d5db;border-radius:8px;font-size:16px;margin:6px 0;min-height:56px;font-family:inherit}
 .btn{padding:10px 16px;border-radius:8px;border:1px solid #d1d5db;background:#fff;font-size:15px;cursor:pointer}
 .btn.primary{background:#0d9488;color:#fff;border-color:#0d9488}
@@ -111,6 +114,7 @@ footer{text-align:center;font-size:12px;color:#9ca3af;padding:16px}
       <button class="btn" id="retryBtn" onclick="retryListen()" style="display:none">↻ 聞き取り直す</button>
     </div>
     <div class="heard" id="heardBox"><span class="ph">ここに聞き取った英語が表示されます</span></div>
+    <div class="cand" id="candBox" style="display:none"></div>
     <textarea id="typeBox" placeholder="話せないときはここに英語を入力（タイピングでもOK）"></textarea>
     <div class="row">
       <button class="btn primary" id="checkBtn" onclick="submitAnswer()">答え合わせ</button>
@@ -193,8 +197,8 @@ footer{text-align:center;font-size:12px;color:#9ca3af;padding:16px}
   </div>
   <div class="card">
     <h2 style="font-size:16px">🔊 音声について</h2>
-    <p class="hint">・🎙️話す： AndroidのChromeでは無料の音声認識が使えます（インターネット接続が必要です）。話し終わったら ■ を押すと答え合わせします。途中で止まってしまったときは「↻ 聞き取り直す」でやり直せます。<br>
-    ・聞き取りが弱いとき： イヤホンのマイクが一番効きます。静かな場所で、口元にマイクを近づけて、はっきり・ゆっくり・一気に話すと認識されやすくなります。何度も聞き取れない文は、タイピングで練習できます。<br>
+    <p class="hint">・🎙️話す： AndroidのChromeでは無料の音声認識が使えます（インターネット接続が必要です）。話し終わったら ■ を押すと、聞き取りの候補が表示されます。合っているものをタップして「答え合わせ」を押してください。途中で止まってしまったときは自動で続けます（最大5回まで）。「↻ 聞き取り直す」でやり直せます。<br>
+    ・聞き取りが弱いとき： イヤホンのマイクが一番効きます。静かな場所で、口元にマイクを近づけて、はっきり・ゆっくり・一気に話すと認識されやすくなります。採点は単数・複数や過去形の違いを吸収します。何度も聞き取れない文は、タイピングで練習できます。<br>
     ・iPhoneのSafariなど、音声認識が使えない端末では、下の入力欄にタイピングして練習できます。<br>
     ・🔊お手本： 端末の音声読み上げで模範解答を聞けます（無料・オフライン可）。</p>
   </div>
@@ -205,12 +209,12 @@ footer{text-align:center;font-size:12px;color:#9ca3af;padding:16px}
   </div>
   <div class="card">
     <h2 style="font-size:16px">このアプリについて</h2>
-    <p class="hint">瞬間英作文 v1.1 — 口頭英作文のトレーニングアプリ。例文はすべてオリジナルです。スピフル（市販アプリ）とは関係ありません。採点はキーワード一致による目安で、文法の正しさを完全には判定しません。まずデモ感覚で、気軽に試してください。</p>
+    <p class="hint">瞬間英作文 v1.2 — 口頭英作文のトレーニングアプリ。例文はすべてオリジナルです。スピフル（市販アプリ）とは関係ありません。採点はキーワード一致による目安で、文法の正しさを完全には判定しません。まずデモ感覚で、気軽に試してください。</p>
   </div>
 </section>
 
 </main>
-<footer>瞬間英作文 v1.1 ・ データはこの端末のみに保存されます</footer>
+<footer>瞬間英作文 v1.2 ・ データはこの端末のみに保存されます</footer>
 <div class="toast" id="toast"></div>
 <script>
 // ============================================================
@@ -318,15 +322,36 @@ function norm(s){
     .replace(/[^a-z0-9]+/g, " ").trim();
 }
 function toks(s){ return norm(s).split(" ").filter(Boolean); }
+// 語形のゆれを吸収する：複数形・過去形・進行形・短縮形の違いは同じ語とみなす
+// （聞き取りの小さな違いで点が下がるのを防ぐ。両側に同じ処理をするので安全）
+function stem(w){
+  w = (w || "").toLowerCase();
+  if(w.length > 3 && w.endsWith("ies")) return w.slice(0, -3) + "y";
+  if(w.length > 3 && w.endsWith("es")) return w.slice(0, -2);
+  if(w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) return w.slice(0, -1);
+  if(w.length > 5 && w.endsWith("ing")){
+    let b = w.slice(0, -3);
+    if(b.length > 2 && b[b.length-1] === b[b.length-2]) b = b.slice(0, -1);
+    return b;
+  }
+  if(w.length > 4 && w.endsWith("ed")){
+    let b = w.slice(0, -2);
+    if(b.length > 2 && b[b.length-1] === b[b.length-2]) b = b.slice(0, -1);
+    return b;
+  }
+  return w;
+}
+const ALIAS = {ill:"will", im:"am", youre:"are", hes:"is", shes:"is", thats:"is", theres:"is", dont:"do", cant:"can", wont:"will", isnt:"is", arent:"are", wasnt:"was", werent:"were", didnt:"did", couldnt:"could", ive:"have", weve:"have", theyve:"have", id:"would", youd:"would", hed:"would", wed:"would", theyd:"would", lets:"let"};
+function canon(w){ const s = stem(w); return ALIAS[s] || s; }
 // 内容語の判定で無視する語
 const STOP = new Set(("a an the is are am was were be been being to of in on at for with by and or but it its this that these those i you he she we they me him her us them my your his our their do does did can could will would should shall may might have has had not no so then as if when what how where who which there here please lets let ill im youre thats dont didnt cant couldnt wont isnt arent wasnt werent ve ll re d m s").split(" "));
 function scoreAnswer(user, item){
   const uToks = toks(user);
-  const uSet = new Set(uToks);
+  const uSet = new Set(uToks.map(canon));
   if(!uToks.length) return {score:0, matchedKw:[], totalKw:item.kw.length, matchedWords:[], totalWords:0};
-  const matchedKw = item.kw.filter(k => { const w = toks(k); return w.length && w.every(x => uSet.has(x)); });
+  const matchedKw = item.kw.filter(k => { const w = toks(k).map(canon); return w.length && w.every(x => uSet.has(x)); });
   const kwScore = item.kw.length ? matchedKw.length / item.kw.length : 0;
-  const mWords = [...new Set(toks(item.en).filter(w => !STOP.has(w)))];
+  const mWords = [...new Set(toks(item.en).map(canon).filter(w => !STOP.has(w)))];
   const matchedWords = mWords.filter(w => uSet.has(w));
   const ovScore = mWords.length ? matchedWords.length / mWords.length : 0;
   const score = Math.round(60 * kwScore + 40 * ovScore);
@@ -344,7 +369,12 @@ let answered = false;                   // この問題は答え済みか
 let startTime = 0, timerInt = null, elapsedSec = 0;
 let heardText = "";
 let finalCands = [];   // 聞き取った候補（複数あるときは一番合うものを採点に使う）
+let selectedHeard = ""; // ユーザーが候補から選んだ文（未選択なら自動で一番合うものを採用）
 let listening = false, recog = null, autoSubmitTimer = null;
+let listenSession = 0;   // 認識セッションの通し番号（古いonendを無視するため）
+let userStopped = false; // ■ボタンで止めたかどうか
+let autoRestarts = 0;    // 自然停止からの自動再開回数
+let restartTimer = null;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 // ============================================================
@@ -386,9 +416,12 @@ function updatePoolInfo(){
   $("poolInfo").textContent = (reviewMode ? "復習モード" : CATS[curCat] || "すべて") + " ・ 残り " + pool.length + "問 / 全 " + total + "問";
 }
 function nextItem(){
-  stopListening();
+  stopListening(false);
   answered = false;
   clearTimeout(autoSubmitTimer);
+  clearTimeout(restartTimer);
+  userStopped = false; autoRestarts = 0; selectedHeard = "";
+  $("candBox").style.display = "none"; $("candBox").innerHTML = "";
   if(!pool.length){ buildPool(); if(!pool.length){ toast("問題がありません"); return; } }
   current = byId[pool.shift()];
   $("promptCat").textContent = CATS[current.cat];
@@ -411,11 +444,16 @@ function nextItem(){
 
 // ============================================================
 // 音声認識（Web Speech API・無料）
+//  v1.2の改善：(1)自然に止まったら自動で再開（■で止めたときだけ候補表示へ）
+//              (2)候補を最大5つ表示し、タップで選び直せる
 // ============================================================
-function toggleMic(){ listening ? stopListening() : startListening(); }
-function startListening(){
+function toggleMic(){ listening ? stopListening(true) : startListening(false); }
+function startListening(isRestart){
   if(!SR) return;
   try{
+    if(!isRestart){ userStopped = false; autoRestarts = 0; }
+    clearTimeout(restartTimer);
+    const s = ++listenSession;
     recog = new SR();
     recog.lang = "en-US";
     recog.interimResults = true;
@@ -440,7 +478,8 @@ function startListening(){
       if(finalCands.length) $("retryBtn").style.display = "";
     };
     recog.onerror = (e) => {
-      stopListening();
+      if(userStopped) return; // ■で止めたときの終了はエラーではない
+      stopListening(false);
       if(e.error === "not-allowed" || e.error === "service-not-allowed")
         toast("マイクの許可が必要です。ブラウザの設定でマイクを許可してください");
       else if(e.error === "no-speech")
@@ -451,36 +490,80 @@ function startListening(){
         $("micStatus").textContent = "音声認識エラー：" + e.error;
     };
     recog.onend = () => {
+      if(s !== listenSession) return; // 古いセッションの終了は無視
       listening = false;
       $("micBtn").classList.remove("listening");
       $("micBtn").textContent = "🎙️ 話す";
-      // ユーザーが■で止めたときは、そのまま答え合わせへ
-      if(!answered && finalCands.length){
-        $("micStatus").textContent = "聞き取りました。答え合わせします…";
-        clearTimeout(autoSubmitTimer);
-        autoSubmitTimer = setTimeout(() => { if(!answered) submitAnswer(); }, 400);
+      if(answered) return;
+      if(userStopped){
+        // ■で止めたとき：候補を表示し、「答え合わせ」ボタンでの採点を待つ
+        if(finalCands.length){
+          renderCandidates();
+          $("micStatus").textContent = "聞き取りました。候補を確認して、よければ「答え合わせ」を押してください。";
+        } else {
+          $("micStatus").textContent = "聞き取れませんでした。もう一度どうぞ。";
+        }
+        return;
+      }
+      // 自然に止まったとき：まだ話す途中かもしれないので自動で再開する
+      if(autoRestarts < 5){
+        autoRestarts++;
+        $("micStatus").textContent = "聞き取りが止まったので、続けています…話してください。";
+        restartTimer = setTimeout(() => { if(!answered && !userStopped) startListening(true); }, 300);
+      } else {
+        $("micStatus").textContent = "聞き取りが止まりました。もう一度🎙️を押してください。";
       }
     };
     recog.start();
     listening = true;
     $("micBtn").classList.add("listening");
     $("micBtn").textContent = "■ 停止";
-    $("micStatus").textContent = "聞いています…英語でどうぞ。終わったら ■ を押してください";
+    $("micStatus").textContent = isRestart ? "聞いています…続けてどうぞ。終わったら ■ を押してください" : "聞いています…英語でどうぞ。終わったら ■ を押してください";
   }catch(err){ toast("音声認識を開始できませんでした"); }
 }
-function stopListening(){
+function stopListening(userInitiated){
   listening = false;
+  if(userInitiated) userStopped = true;
+  else listenSession++; // 内部からの停止：古いonendを無効化する
+  clearTimeout(restartTimer);
   $("micBtn").classList.remove("listening");
   $("micBtn").textContent = "🎙️ 話す";
   if(recog){ try{ recog.stop(); }catch(e){} recog = null; }
+}
+// 候補を表示する：一番合うものを初期選択にする
+function renderCandidates(){
+  const box = $("candBox");
+  const uniq = [...new Set(finalCands.map(c => c.trim()).filter(Boolean))].slice(0, 5);
+  if(!uniq.length){ box.style.display = "none"; box.innerHTML = ""; return; }
+  // 一番合う候補を初期選択にする
+  let best = uniq[0], bestScore = -1;
+  uniq.forEach(c => { const sc = scoreAnswer(c, current).score; if(sc > bestScore){ bestScore = sc; best = c; } });
+  selectedHeard = best;
+  box.innerHTML = "";
+  uniq.forEach(c => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = c;
+    if(c === best) b.className = "sel";
+    b.onclick = () => {
+      selectedHeard = c;
+      $("heardBox").textContent = c;
+      [...box.children].forEach(x => x.classList.toggle("sel", x === b));
+    };
+    box.appendChild(b);
+  });
+  box.style.display = "flex";
+  $("heardBox").textContent = best;
 }
 // 聞き取り直す：今の候補を捨ててもう一度マイクを起動
 function retryListen(){
   finalCands = [];
   heardText = "";
+  selectedHeard = "";
+  $("candBox").style.display = "none"; $("candBox").innerHTML = "";
   $("heardBox").innerHTML = '<span class="ph">ここに聞き取った英語が表示されます</span>';
   $("retryBtn").style.display = "none";
-  if(!listening) startListening();
+  if(!listening) startListening(false);
 }
 // 模範解答を音声で聞く（端末の読み上げ・無料）
 function sayModel(){
@@ -498,9 +581,9 @@ function sayModel(){
 function submitAnswer(){
   if(!current || answered) return;
   const typed = $("typeBox").value.trim();
-  // 音声の候補が複数あるときは、採点が一番高いものを採用する
-  let heardBest = "";
-  if(finalCands.length){
+  // 音声の候補が複数あるときは、ユーザーが選んだもの（未選択なら採点が一番高いもの）を採用する
+  let heardBest = selectedHeard || "";
+  if(!heardBest && finalCands.length){
     let bestScore = -1;
     finalCands.forEach(c => {
       const sc = scoreAnswer(c, current).score;
@@ -510,7 +593,7 @@ function submitAnswer(){
   const userText = typed || heardBest || heardText;
   if(!userText){ toast("まず話すか、入力してください"); return; }
   answered = true;
-  stopListening();
+  stopListening(false);
   clearInterval(timerInt);
   elapsedSec = (performance.now() - startTime) / 1000;
   const r = scoreAnswer(userText, current);
@@ -529,7 +612,7 @@ function submitAnswer(){
 function revealAnswer(){
   if(!current || answered) return;
   answered = true;
-  stopListening();
+  stopListening(false);
   clearInterval(timerInt);
   elapsedSec = (performance.now() - startTime) / 1000;
   renderResult("", {score:null, matchedKw:[], totalKw:current.kw.length, matchedWords:[], totalWords:0}, true);
