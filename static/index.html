@@ -37,6 +37,9 @@ h2{font-size:18px;margin:4px 0 12px}
 @keyframes pulse{0%{opacity:1}50%{opacity:.65}100%{opacity:1}}
 .micbtn:disabled{opacity:.5;cursor:default}
 .saybtn{padding:16px 12px;border-radius:12px;border:1px solid #d1d5db;background:#fff;font-size:15px;cursor:pointer}
+.recbtn{padding:16px 12px;border-radius:12px;border:0;background:#7c3aed;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+.recbtn.recording{background:#dc2626;animation:pulse 1.2s infinite}
+.recbtn:disabled{opacity:.5;cursor:default}
 .heard{background:#f0fdfa;border:1px dashed #99f6e4;border-radius:8px;padding:10px;font-size:15px;min-height:44px;margin:6px 0}
 .heard .ph{color:#9ca3af;font-size:13px}
 .cand{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
@@ -94,7 +97,7 @@ footer{text-align:center;font-size:12px;color:#9ca3af;padding:16px}
 <!-- ============ ドリル ============ -->
 <section id="sec-drill" class="on">
   <h2>口頭英作文ドリル</h2>
-  <p class="hint">日本語を見て、英語で言ってみましょう。🎙️で話すか、下に入力するか、どちらでもOK。音声認識は無料（Googleの音声認識を使います）。</p>
+  <p class="hint">日本語を見て、英語で言ってみましょう。🎙️で話すか、下に入力するか、どちらでもOK。音声認識は無料（Googleの音声認識を使います）。●録音はGeminiが全文を書き起こします（キーの登録が必要です）。</p>
   <div class="chips" id="catChips"></div>
   <div class="row" style="margin-bottom:12px">
     <button class="btn" onclick="shufflePool()">🔀 シャッフル</button>
@@ -107,6 +110,7 @@ footer{text-align:center;font-size:12px;color:#9ca3af;padding:16px}
     <p class="timer">⏱ <b id="timer">0.0</b> 秒</p>
     <div class="microw">
       <button class="micbtn" id="micBtn" onclick="toggleMic()">🎙️ 話す</button>
+      <button class="recbtn" id="recBtn" onclick="toggleRecord()">● 録音</button>
       <button class="saybtn" onclick="sayModel()" title="模範解答を音声で聞く">🔊 お手本</button>
     </div>
     <p class="hint" id="micStatus" style="margin:0">マイクボタンを押して、英語で言ってください。話し終わったら ■ を押します。</p>
@@ -198,6 +202,7 @@ footer{text-align:center;font-size:12px;color:#9ca3af;padding:16px}
   <div class="card">
     <h2 style="font-size:16px">🔊 音声について</h2>
     <p class="hint">・🎙️話す： AndroidのChromeでは無料の音声認識が使えます（インターネット接続が必要です）。話し終わったら ■ を押すと、聞き取りの候補が表示されます。合っているものをタップして「答え合わせ」を押してください。途中で止まってしまったときは自動で続けます（最大20回まで）。「↻ 聞き取り直す」でやり直せます。<br>
+    ・●録音（Gemini）： 録音してからGeminiが全文を書き起こします。考えながら話しても、途中で止まっても大丈夫です。Geminiのキー登録が必要です（設定タブ）。キーがないときは使えません。録音は60秒で自動停止します。<br>
     ・聞き取りが弱いとき： イヤホンのマイクが一番効きます。静かな場所で、口元にマイクを近づけて、はっきり・ゆっくり・一気に話すと認識されやすくなります。採点は単数・複数や過去形の違いを吸収します。考えながら話しても大丈夫です。途中で止まっても、話した分はつながって残ります。何度も聞き取れない文は、タイピングで練習できます。タイマーは、マイクを押したとき（または入力し始めたとき）に動き始めます。<br>
     ・iPhoneのSafariなど、音声認識が使えない端末では、下の入力欄にタイピングして練習できます。<br>
     ・🔊お手本： 端末の音声読み上げで模範解答を聞けます（無料・オフライン可）。</p>
@@ -209,93 +214,132 @@ footer{text-align:center;font-size:12px;color:#9ca3af;padding:16px}
   </div>
   <div class="card">
     <h2 style="font-size:16px">このアプリについて</h2>
-    <p class="hint">瞬間英作文 v1.4 — 口頭英作文のトレーニングアプリ。例文はすべてオリジナルです。スピフル（市販アプリ）とは関係ありません。採点はキーワード一致による目安で、文法の正しさを完全には判定しません。まずデモ感覚で、気軽に試してください。</p>
+    <p class="hint">瞬間英作文 v1.6 — 口頭英作文のトレーニングアプリ。例文はすべてオリジナルです。スピフル（市販アプリ）とは関係ありません。採点はキーワード一致による目安で、文法の正しさを完全には判定しません。まずデモ感覚で、気軽に試してください。</p>
   </div>
 </section>
 
 </main>
-<footer>瞬間英作文 v1.4 ・ データはこの端末のみに保存されます</footer>
+<footer>瞬間英作文 v1.6 ・ データはこの端末のみに保存されます</footer>
 <div class="toast" id="toast"></div>
 <script>
 // ============================================================
-// 例文データ（全60問・すべてオリジナル）
+// 例文データ（全110問・すべてオリジナル）
 // 形式: {id, cat, ja, en（模範解答）, alt（別パターン）, kw（採点キーワード）}
 // kw: 模範解答の大事な単語・フレーズ。ユーザーの回答に含まれていたら加点。
 // ============================================================
-const CATS = {
-  meeting:   "ビジネス会議",
-  salon:     "接客・サロン",
-  daily:     "日常会話",
-  phone:     "電話・メール",
-  smalltalk: "スモールトーク"
-};
+const CATS = {"day1": "Day 1 受付・案内", "day2": "Day 2 カット・前髪・レイヤー", "day3": "Day 3 カラー・ブリーチ", "day4": "Day 4 縮毛矯正・パーマ・ダメージ", "day5": "Day 5 日常会話・相づち", "day6": "Day 6 日常会話・意見と型", "day7": "Day 7 質問と返答", "extra": "追加（言えなかったメモ 2026-12-18）"};
 
 const DATA = [
-// ---------- ビジネス会議 (12) ----------
-{id:"m01", cat:"meeting", ja:"会議を始めましょう。今日は新しいプランについて話し合います。", en:"Let's start the meeting. Today, we'll discuss the new plan.", alt:"Let's get started. Today, we'll talk about the new plan.", kw:["start","meeting","plan"]},
-{id:"m02", cat:"meeting", ja:"まず、昨日の売上を確認します。", en:"First, let's check yesterday's sales.", alt:"To start, let's look at yesterday's sales figures.", kw:["check","sales"]},
-{id:"m03", cat:"meeting", ja:"この数字は先月より10%増えています。", en:"These numbers are up 10% from last month.", alt:"This figure is 10% higher than last month.", kw:["10","last month"]},
-{id:"m04", cat:"meeting", ja:"ご意見があれば、気軽にどうぞ。", en:"Please feel free to share your thoughts.", alt:"If you have any thoughts, please share them.", kw:["feel free","thoughts"]},
-{id:"m05", cat:"meeting", ja:"その案には賛成ですが、予算が問題です。", en:"I agree with that idea, but I'm worried about the budget.", alt:"I like the idea, but the budget is tight.", kw:["agree","budget"]},
-{id:"m06", cat:"meeting", ja:"来週までに資料を送ります。", en:"I'll send you the documents by next week.", alt:"I'll get the materials to you by next week.", kw:["send","documents","next week"]},
-{id:"m07", cat:"meeting", ja:"もう一度、ゆっくり説明していただけますか。", en:"Could you explain that again, more slowly?", alt:"Could you go over that again, a bit more slowly?", kw:["explain","again","slowly"]},
-{id:"m08", cat:"meeting", ja:"この件については、後でメールで連絡します。", en:"I'll follow up on this by email later.", alt:"I'll get back to you about this by email.", kw:["follow up","email"]},
-{id:"m09", cat:"meeting", ja:"期限は今月末です。間に合いますか。", en:"The deadline is the end of this month. Can you make it?", alt:"The deadline is the end of the month. Is that OK for you?", kw:["deadline","end of the month"]},
-{id:"m10", cat:"meeting", ja:"チームのみんなで協力して進めましょう。", en:"Let's work together as a team to move this forward.", alt:"Let's push this forward together as a team.", kw:["together","team"]},
-{id:"m11", cat:"meeting", ja:"すみません、聞き取れませんでした。もう一度お願いします。", en:"Sorry, I didn't catch that. Could you say it again?", alt:"I'm sorry, I missed that. Could you repeat it?", kw:["didn't catch","again"]},
-{id:"m12", cat:"meeting", ja:"では、来週の月曜日にまた集まりましょう。", en:"Let's meet again next Monday.", alt:"So, let's get together again next Monday.", kw:["meet","next Monday"]},
-// ---------- 接客・サロン (12) ----------
-{id:"s01", cat:"salon", ja:"いらっしゃいませ。ご予約はありますか。", en:"Welcome! Do you have an appointment?", alt:"Hello, welcome! Have you booked an appointment?", kw:["appointment"]},
-{id:"s02", cat:"salon", ja:"今日はどんなスタイルにしますか。", en:"What kind of style would you like today?", alt:"How would you like your hair done today?", kw:["style","today"]},
-{id:"s03", cat:"salon", ja:"長さはこのくらいでよろしいですか。", en:"Is this length OK for you?", alt:"Would you like it this length?", kw:["length"]},
-{id:"s04", cat:"salon", ja:"カラーは少し明るくしましょうか。", en:"Shall we make the color a little brighter?", alt:"How about going a little lighter with the color?", kw:["color","brighter"]},
-{id:"s05", cat:"salon", ja:"シャンプー台へご案内します。", en:"I'll take you to the shampoo area.", alt:"Let me show you to the shampoo station.", kw:["shampoo"]},
-{id:"s06", cat:"salon", ja:"お湯の温度はいかがですか。", en:"How's the water temperature?", alt:"Is the water temperature OK for you?", kw:["water","temperature"]},
-{id:"s07", cat:"salon", ja:"頭皮のマッサージもいかがですか。", en:"Would you also like a scalp massage?", alt:"How about adding a scalp massage?", kw:["scalp","massage"]},
-{id:"s08", cat:"salon", ja:"仕上がりを確認してください。", en:"Please check the finished look.", alt:"Could you take a look at the finished result?", kw:["check","finished"]},
-{id:"s09", cat:"salon", ja:"お会計はレジでお願いします。", en:"Please pay at the counter.", alt:"You can pay at the register.", kw:["pay","counter"]},
-{id:"s10", cat:"salon", ja:"次回のご予約もお取りしますか。", en:"Would you like to book your next appointment?", alt:"Shall I book your next visit now?", kw:["book","next appointment"]},
-{id:"s11", cat:"salon", ja:"トリートメントをすると、髪がもっとサラサラになりますよ。", en:"A treatment will make your hair much smoother.", alt:"With a treatment, your hair will feel a lot smoother.", kw:["treatment","smoother"]},
-{id:"s12", cat:"salon", ja:"ご来店ありがとうございました。またお越しください。", en:"Thank you for coming today. We hope to see you again.", alt:"Thanks for visiting us today. Please come again.", kw:["thank you","again"]},
-// ---------- 日常会話 (12) ----------
-{id:"d01", cat:"daily", ja:"おはようございます。今日はいい天気ですね。", en:"Good morning! It's a beautiful day today.", alt:"Good morning! The weather's nice today.", kw:["good morning","beautiful day"]},
-{id:"d02", cat:"daily", ja:"昨日の夜はよく眠れましたか。", en:"Did you sleep well last night?", alt:"Did you get a good night's sleep?", kw:["sleep","last night"]},
-{id:"d03", cat:"daily", ja:"お昼は何を食べましたか。", en:"What did you have for lunch?", alt:"What did you eat for lunch?", kw:["lunch"]},
-{id:"d04", cat:"daily", ja:"週末は何をする予定ですか。", en:"What are you planning to do this weekend?", alt:"Do you have any plans for the weekend?", kw:["weekend","plans"]},
-{id:"d05", cat:"daily", ja:"この近くにおいしいレストランはありますか。", en:"Is there a good restaurant around here?", alt:"Are there any good places to eat near here?", kw:["restaurant","around here"]},
-{id:"d06", cat:"daily", ja:"すみません、トイレはどこですか。", en:"Excuse me, where is the bathroom?", alt:"Sorry, could you tell me where the restroom is?", kw:["bathroom","where"]},
-{id:"d07", cat:"daily", ja:"もう少し安くなりませんか。", en:"Could you give me a discount?", alt:"Is there any discount available?", kw:["discount"]},
-{id:"d08", cat:"daily", ja:"家に帰ったら、まずシャワーを浴びます。", en:"When I get home, I take a shower first.", alt:"The first thing I do at home is take a shower.", kw:["home","shower"]},
-{id:"d09", cat:"daily", ja:"今日はとても疲れました。早く寝ます。", en:"I'm very tired today. I'll go to bed early.", alt:"I'm really tired today, so I'll turn in early.", kw:["tired","bed early"]},
-{id:"d10", cat:"daily", ja:"その映画、もう見ましたか。とても面白かったですよ。", en:"Have you seen that movie? It was really interesting.", alt:"Did you watch that movie? It was really good.", kw:["movie","interesting"]},
-{id:"d11", cat:"daily", ja:"財布を忘れてしまいました。", en:"I forgot my wallet.", alt:"I left my wallet at home.", kw:["forgot","wallet"]},
-{id:"d12", cat:"daily", ja:"明日の朝、8時に迎えに行きます。", en:"I'll pick you up at 8 tomorrow morning.", alt:"I'll come to get you at 8 tomorrow morning.", kw:["pick you up","8"]},
-// ---------- 電話・メール (12) ----------
-{id:"p01", cat:"phone", ja:"もしもし、リオです。", en:"Hello, this is Rio speaking.", alt:"Hi, this is Rio.", kw:["hello","Rio"]},
-{id:"p02", cat:"phone", ja:"今、お時間よろしいですか。", en:"Do you have a moment now?", alt:"Is now a good time to talk?", kw:["moment"]},
-{id:"p03", cat:"phone", ja:"申し訳ありません、電波が悪いです。もう一度お願いします。", en:"Sorry, the signal is bad. Could you say that again?", alt:"I'm sorry, the connection is bad. Could you repeat that?", kw:["signal","again"]},
-{id:"p04", cat:"phone", ja:"後ほど折り返しお電話します。", en:"I'll call you back later.", alt:"I'll return your call later.", kw:["call back","later"]},
-{id:"p05", cat:"phone", ja:"メールを送りましたので、ご確認ください。", en:"I've sent you an email, so please check it.", alt:"I just sent you an email. Please take a look.", kw:["sent","email","check"]},
-{id:"p06", cat:"phone", ja:"添付ファイルをご覧ください。", en:"Please see the attached file.", alt:"Please take a look at the attachment.", kw:["attached","file"]},
-{id:"p07", cat:"phone", ja:"ご返信ありがとうございます。", en:"Thank you for your reply.", alt:"Thanks for getting back to me.", kw:["thank you","reply"]},
-{id:"p08", cat:"phone", ja:"ご都合の良い日時を教えてください。", en:"Please let me know a date and time that works for you.", alt:"Could you tell me when you're free?", kw:["date","time"]},
-{id:"p09", cat:"phone", ja:"お手数ですが、もう一度送っていただけますか。", en:"Sorry for the trouble, but could you send it again?", alt:"I'm sorry, but could you resend it?", kw:["send","again"]},
-{id:"p10", cat:"phone", ja:"確認ができましたら、ご連絡ください。", en:"Please let me know once you've checked it.", alt:"Could you let me know after you've confirmed it?", kw:["let me know","checked"]},
-{id:"p11", cat:"phone", ja:"電話に出られなくてすみません。", en:"Sorry I couldn't answer the phone.", alt:"I'm sorry I missed your call.", kw:["sorry","phone"]},
-{id:"p12", cat:"phone", ja:"それでは、失礼いたします。", en:"Thank you for your time. Goodbye.", alt:"All right, I'll let you go now.", kw:["thank you","goodbye"]},
-// ---------- スモールトーク (12) ----------
-{id:"t01", cat:"smalltalk", ja:"今日は暑いですね。", en:"It's hot today, isn't it?", alt:"It's really hot today.", kw:["hot","today"]},
-{id:"t02", cat:"smalltalk", ja:"セブに住んで何年になりますか。", en:"How long have you lived in Cebu?", alt:"How many years have you been in Cebu?", kw:["lived","Cebu"]},
-{id:"t03", cat:"smalltalk", ja:"休みの日は、よく海に行きます。", en:"On my days off, I often go to the beach.", alt:"I usually go to the beach on my days off.", kw:["days off","beach"]},
-{id:"t04", cat:"smalltalk", ja:"最近、面白いドラマを見ましたか。", en:"Have you watched any good shows lately?", alt:"Seen any good dramas recently?", kw:["shows","lately"]},
-{id:"t05", cat:"smalltalk", ja:"コーヒーと紅茶、どちらが好きですか。", en:"Which do you like better, coffee or tea?", alt:"Do you prefer coffee or tea?", kw:["coffee","tea"]},
-{id:"t06", cat:"smalltalk", ja:"週末は家族と過ごしました。", en:"I spent the weekend with my family.", alt:"I spent the weekend with family.", kw:["weekend","family"]},
-{id:"t07", cat:"smalltalk", ja:"その服、とても似合っていますね。", en:"That outfit looks great on you.", alt:"That really suits you.", kw:["looks great","you"]},
-{id:"t08", cat:"smalltalk", ja:"お子さんは何歳ですか。", en:"How old is your child?", alt:"How old are your kids?", kw:["how old","child"]},
-{id:"t09", cat:"smalltalk", ja:"フィリピンの食べ物で、何が一番好きですか。", en:"What's your favorite Filipino food?", alt:"Which Filipino dish do you like best?", kw:["favorite","Filipino food"]},
-{id:"t10", cat:"smalltalk", ja:"また今度、ゆっくり話しましょう。", en:"Let's talk more next time.", alt:"Let's catch up again soon.", kw:["talk","next time"]},
-{id:"t11", cat:"smalltalk", ja:"お疲れさまでした。", en:"Thanks for your hard work today!", alt:"Good job today!", kw:["hard work"]},
-{id:"t12", cat:"smalltalk", ja:"気をつけて帰ってくださいね。", en:"Take care on your way home.", alt:"Have a safe trip home.", kw:["take care","home"]}
+{id:"p001", cat:"day1", ja:"ご予約はありますか？", en:"Do you have an appointment?", alt:"", kw:["appointment"]},
+{id:"p002", cat:"day1", ja:"お名前お願いします。", en:"May I have your name, please?", alt:"", kw:["may", "name"]},
+{id:"p003", cat:"day1", ja:"こちらへどうぞ。", en:"Right this way, please.", alt:"", kw:["right", "way"]},
+{id:"p004", cat:"day1", ja:"今日はどうしますか？", en:"How would you like your cut today?", alt:"", kw:["how", "cut", "today"]},
+{id:"p005", cat:"day1", ja:"確認ですが、今日はカラーとカットとトリートメントですね？", en:"Just to confirm, today is color, a haircut, and a treatment, right?", alt:"", kw:["confirm", "today", "color", "haircut"]},
+{id:"p006", cat:"day1", ja:"アレルギーはありますか？", en:"Do you have any allergies?", alt:"", kw:["any", "allergies"]},
+{id:"p007", cat:"day1", ja:"どこで知りましたか？", en:"How did you hear about us?", alt:"", kw:["how", "hear", "about"]},
+{id:"p008", cat:"day1", ja:"お待たせしました。大丈夫ですか？", en:"Sorry for the delay. Is this okay?", alt:"", kw:["sorry", "delay", "okay"]},
+{id:"p009", cat:"day1", ja:"シャンプーします。", en:"I'll shampoo your hair.", alt:"", kw:["i'll", "shampoo", "hair"]},
+{id:"p010", cat:"day1", ja:"お湯加減いかがですか？", en:"Is the water temperature okay?", alt:"", kw:["water", "temperature", "okay"]},
+{id:"p011", cat:"day1", ja:"起こしますね。", en:"I'll bring your chair up.", alt:"", kw:["i'll", "bring", "chair"]},
+{id:"p012", cat:"day1", ja:"お席へお願いします。", en:"Let's go back to your seat.", alt:"", kw:["let's", "back", "seat"]},
+{id:"p013", cat:"day1", ja:"この後どこか行きますか？", en:"Are you going anywhere after this?", alt:"", kw:["going", "anywhere", "after"]},
+{id:"p014", cat:"day1", ja:"カードで払えますか？（お客さん）", en:"Can I pay by card?", alt:"", kw:["pay", "card"]},
+{id:"p015", cat:"day1", ja:"今日は予約がいっぱいです。", en:"We're fully booked today.", alt:"", kw:["we're", "fully", "booked", "today"]},
+{id:"p016", cat:"day2", ja:"どのぐらい短くしますか？", en:"How short do you want to go?", alt:"", kw:["how", "short", "want"]},
+{id:"p017", cat:"day2", ja:"長さは同じぐらいでいいですか？", en:"Would you like to keep the length about the same?", alt:"", kw:["keep", "length", "about", "same"]},
+{id:"p018", cat:"day2", ja:"これぐらいの長さで大丈夫ですか？", en:"Is this length okay?", alt:"", kw:["length", "okay"]},
+{id:"p019", cat:"day2", ja:"ボリュームを減らしますか？", en:"Would you like to reduce the volume?", alt:"", kw:["reduce", "volume"]},
+{id:"p020", cat:"day2", ja:"量が多いので、少しすくと楽になります。", en:"You have a lot of hair, so thinning it out a bit would make it easier to style.", alt:"", kw:["lot", "hair", "thinning", "out"]},
+{id:"p021", cat:"day2", ja:"前髪は写真みたいにしますか？", en:"Would you like your bangs styled like the photo?", alt:"", kw:["bangs", "styled", "photo"]},
+{id:"p022", cat:"day2", ja:"ドライヤーを使わないなら前髪はおすすめしません。", en:"If you don't use a dryer much, I wouldn't recommend bangs.", alt:"", kw:["don't", "use", "dryer", "much"]},
+{id:"p023", cat:"day2", ja:"前髪は割れやすいです。", en:"Your bangs tend to split.", alt:"", kw:["bangs", "tend", "split"]},
+{id:"p024", cat:"day2", ja:"肩の長さだと外に跳ねます。", en:"At shoulder length, it will flip outward.", alt:"", kw:["shoulder", "length", "flip", "outward"]},
+{id:"p025", cat:"day2", ja:"レイヤーで動きを出しますか？", en:"Do you want to create movement with layers?", alt:"", kw:["want", "create", "movement", "layers"]},
+{id:"p026", cat:"day2", ja:"バタフライレイヤーはドライヤーが必要です。それでもいいですか？", en:"Butterfly layers require blow-drying. Are you still okay with that?", alt:"", kw:["butterfly", "layers", "require", "blow"]},
+{id:"p027", cat:"day2", ja:"伸ばしていますか？", en:"Are you growing your hair out?", alt:"", kw:["growing", "hair", "out"]},
+{id:"p028", cat:"day2", ja:"前回のカットはいつですか？", en:"When was the last time you got a haircut?", alt:"", kw:["when", "was", "last", "time"]},
+{id:"p029", cat:"day2", ja:"一度乾かしてから調整します。", en:"I'll dry it first, then adjust it.", alt:"", kw:["i'll", "dry", "first", "then"]},
+{id:"p030", cat:"day2", ja:"ワックスを使うと格好よくなります。使えますか？", en:"Styling wax gives a cooler look. Would you be able to use it?", alt:"", kw:["styling", "wax", "gives", "cooler"]},
+{id:"p031", cat:"day3", ja:"今日の色は決まっていますか？", en:"Do you have a specific color in mind for today?", alt:"", kw:["specific", "color", "mind", "today"]},
+{id:"p032", cat:"day3", ja:"白髪を隠したいですか？", en:"Do you want to hide your gray hair?", alt:"", kw:["want", "hide", "gray", "hair"]},
+{id:"p033", cat:"day3", ja:"その色にはブリーチが必要です。", en:"To get that color, you'll need bleach.", alt:"", kw:["get", "color", "you'll", "need"]},
+{id:"p034", cat:"day3", ja:"ブリーチなしだと今とあまり変わりません。", en:"Without bleaching, it won't look very different from now.", alt:"", kw:["without", "bleaching", "won't", "look"]},
+{id:"p035", cat:"day3", ja:"黒染めの後は写真ぐらい明るくなるか分かりません。", en:"After black dye, I'm not sure it will get as bright as the photo.", alt:"", kw:["after", "black", "dye", "i'm"]},
+{id:"p036", cat:"day3", ja:"根元と毛先で色の差が出ます。大丈夫ですか？", en:"There will be a color difference between roots and ends. Is that okay?", alt:"", kw:["there", "color", "difference", "between"]},
+{id:"p037", cat:"day3", ja:"ハイライトを目立たせたいなら全体を暗くするといいです。", en:"Darker overall makes highlights stand out more.", alt:"", kw:["darker", "overall", "makes", "highlights"]},
+{id:"p038", cat:"day3", ja:"青は色落ちが早いです。赤紫は持ちがいいです。", en:"Blue fades quickly. Red-violet holds better.", alt:"", kw:["blue", "fades", "quickly", "red"]},
+{id:"p039", cat:"day3", ja:"赤は白いタオルに色移りするかもしれません。気をつけてください。", en:"Red may bleed onto white towels. Please be careful.", alt:"", kw:["red", "may", "bleed", "onto"]},
+{id:"p040", cat:"day3", ja:"根元は2か月ぐらいで気になります。", en:"You'll notice your roots in about two months.", alt:"", kw:["you'll", "notice", "roots", "about"]},
+{id:"p041", cat:"day3", ja:"暗い髪には青系の紫は入りにくいです。", en:"Blue-toned purple doesn't take well on dark hair.", alt:"", kw:["blue", "toned", "purple", "doesn't"]},
+{id:"p042", cat:"day3", ja:"明るさは同じぐらいで、おすすめの色にします。", en:"I'll keep about the same brightness with a recommended color.", alt:"", kw:["i'll", "keep", "about", "same"]},
+{id:"p043", cat:"day3", ja:"何か提案はありますか？（お客さん）", en:"Do you have any suggestions?", alt:"", kw:["any", "suggestions"]},
+{id:"p044", cat:"day3", ja:"何をおすすめしますか？（お客さん）", en:"What do you recommend?", alt:"", kw:["what", "recommend"]},
+{id:"p045", cat:"day3", ja:"任せます。（お客さん）", en:"Up to you. / I trust you.", alt:"", kw:["trust"]},
+{id:"p046", cat:"day4", ja:"縮毛矯正とカラーは同じ日にしない方がいいです。", en:"It's better not to do straight perm and color on the same day.", alt:"", kw:["it's", "better", "not", "straight"]},
+{id:"p047", cat:"day4", ja:"カラーは2日後ぐらいからできます。", en:"You can get color in about two days.", alt:"", kw:["get", "color", "about", "two"]},
+{id:"p048", cat:"day4", ja:"根元だけにしますか、全体にしますか？", en:"Roots only, or the whole head?", alt:"", kw:["roots", "only", "whole", "head"]},
+{id:"p049", cat:"day4", ja:"毛先はまっすぐなので、根元だけでいいと思います。", en:"The ends are still straight, so roots only would be good.", alt:"", kw:["ends", "still", "straight", "roots"]},
+{id:"p050", cat:"day4", ja:"ブリーチ部分は縮毛矯正がかかりにくいです。", en:"Bleached parts don't take straightening well.", alt:"", kw:["bleached", "parts", "don't", "take"]},
+{id:"p051", cat:"day4", ja:"切れる危険があります。おすすめしません。", en:"There's a risk of breakage. I wouldn't recommend it.", alt:"", kw:["there's", "risk", "breakage", "wouldn't"]},
+{id:"p052", cat:"day4", ja:"完全にまっすぐにはならないかもしれません。", en:"It might not get completely straight.", alt:"", kw:["might", "not", "get", "completely"]},
+{id:"p053", cat:"day4", ja:"明日まで洗わないでください。", en:"Please wait until tomorrow to wash your hair.", alt:"", kw:["wait", "until", "tomorrow", "wash"]},
+{id:"p054", cat:"day4", ja:"洗ったらドライヤーでしっかり乾かしてください。", en:"Dry it thoroughly with a dryer after washing.", alt:"", kw:["dry", "thoroughly", "dryer", "after"]},
+{id:"p055", cat:"day4", ja:"乾かさないとクセが戻るかもしれません。", en:"If you don't dry it, the curl might come back.", alt:"", kw:["don't", "dry", "curl", "might"]},
+{id:"p056", cat:"day4", ja:"ダメージが気になるならトリートメントがおすすめです。", en:"If damage worries you, I recommend a treatment.", alt:"", kw:["damage", "worries", "recommend", "treatment"]},
+{id:"p057", cat:"day4", ja:"1回では完全には直りません。月1回ぐらい来てください。", en:"One visit won't fix it completely. Come about once a month.", alt:"", kw:["one", "visit", "won't", "fix"]},
+{id:"p058", cat:"day4", ja:"パーマはブリーチのせいでかかりにくいです。", en:"A perm won't take well because of the bleaching.", alt:"", kw:["perm", "won't", "take", "well"]},
+{id:"p059", cat:"day4", ja:"写真と同じにするならパーマがおすすめです。", en:"For the same look as the photo, I recommend a perm.", alt:"", kw:["same", "look", "photo", "recommend"]},
+{id:"p060", cat:"day4", ja:"どうしますか？", en:"How would you like to proceed?", alt:"", kw:["how", "proceed"]},
+{id:"p061", cat:"day5", ja:"そうなんや。", en:"Oh, really?", alt:"", kw:["really"]},
+{id:"p062", cat:"day5", ja:"確かに。", en:"That's true.", alt:"", kw:["that's", "true"]},
+{id:"p063", cat:"day5", ja:"まじかよ。", en:"Seriously?", alt:"", kw:["seriously"]},
+{id:"p064", cat:"day5", ja:"すごい。", en:"That's amazing.", alt:"", kw:["that's", "amazing"]},
+{id:"p065", cat:"day5", ja:"怖い。", en:"That's scary.", alt:"", kw:["that's", "scary"]},
+{id:"p066", cat:"day5", ja:"可哀想。", en:"Poor thing.", alt:"", kw:["poor", "thing"]},
+{id:"p067", cat:"day5", ja:"仕方ない。", en:"It can't be helped.", alt:"", kw:["can't", "helped"]},
+{id:"p068", cat:"day5", ja:"わからん。", en:"I'm not sure.", alt:"", kw:["i'm", "not", "sure"]},
+{id:"p069", cat:"day5", ja:"大丈夫やろ。", en:"It should be fine.", alt:"", kw:["should", "fine"]},
+{id:"p070", cat:"day5", ja:"やばい。", en:"That's crazy.", alt:"", kw:["that's", "crazy"]},
+{id:"p071", cat:"day5", ja:"おもろい。", en:"That's funny.", alt:"", kw:["that's", "funny"]},
+{id:"p072", cat:"day5", ja:"残念やな。", en:"That's a shame.", alt:"", kw:["that's", "shame"]},
+{id:"p073", cat:"day5", ja:"気になる。", en:"I'm curious.", alt:"", kw:["i'm", "curious"]},
+{id:"p074", cat:"day5", ja:"楽しみやな。", en:"I'm looking forward to it.", alt:"", kw:["i'm", "looking", "forward"]},
+{id:"p075", cat:"day5", ja:"困るな。", en:"That's a problem.", alt:"", kw:["that's", "problem"]},
+{id:"p076", cat:"day6", ja:"〜と思う。", en:"I think ~.", alt:"", kw:["think"]},
+{id:"p077", cat:"day6", ja:"〜気がする。", en:"I feel like ~.", alt:"", kw:["feel"]},
+{id:"p078", cat:"day6", ja:"〜みたいやな。", en:"It looks like ~.", alt:"", kw:["looks"]},
+{id:"p079", cat:"day6", ja:"〜らしい。", en:"I heard ~.", alt:"", kw:["heard"]},
+{id:"p080", cat:"day6", ja:"〜かもしれやん。", en:"It might be ~.", alt:"", kw:["might"]},
+{id:"p081", cat:"day6", ja:"多分そうやろ。", en:"Probably.", alt:"", kw:["probably"]},
+{id:"p082", cat:"day6", ja:"違うと思う。", en:"I don't think so.", alt:"", kw:["don't", "think"]},
+{id:"p083", cat:"day6", ja:"〜しやなあかん。", en:"I have to ~.", alt:"", kw:["i", "have"]},
+{id:"p084", cat:"day6", ja:"〜したい。", en:"I want to ~.", alt:"", kw:["want"]},
+{id:"p085", cat:"day6", ja:"〜したことある？", en:"Have you ever ~?", alt:"", kw:["ever"]},
+{id:"p086", cat:"day6", ja:"〜したことない。", en:"I've never ~.", alt:"", kw:["i've", "never"]},
+{id:"p087", cat:"day6", ja:"高い。", en:"That's expensive.", alt:"", kw:["that's", "expensive"]},
+{id:"p088", cat:"day6", ja:"大変そう。", en:"That sounds tough.", alt:"", kw:["sounds", "tough"]},
+{id:"p089", cat:"day6", ja:"楽しそう。", en:"That sounds fun.", alt:"", kw:["sounds", "fun"]},
+{id:"p090", cat:"day6", ja:"本当かな。", en:"I wonder if that's true.", alt:"", kw:["wonder", "that's", "true"]},
+{id:"p091", cat:"day7", ja:"どうやった？", en:"How was it?", alt:"", kw:["how", "was"]},
+{id:"p092", cat:"day7", ja:"いくらやった？", en:"How much was it?", alt:"", kw:["how", "much", "was"]},
+{id:"p093", cat:"day7", ja:"知ってる？", en:"Do you know it?", alt:"", kw:["know"]},
+{id:"p094", cat:"day7", ja:"見た？", en:"Did you see it?", alt:"", kw:["see"]},
+{id:"p095", cat:"day7", ja:"大丈夫？", en:"Are you okay?", alt:"", kw:["okay"]},
+{id:"p096", cat:"day7", ja:"本当？", en:"Really?", alt:"", kw:["really"]},
+{id:"p097", cat:"day7", ja:"できる？", en:"Can you do it?", alt:"", kw:["can", "you"]},
+{id:"p098", cat:"day7", ja:"行きたい？", en:"Do you want to go?", alt:"", kw:["want"]},
+{id:"p099", cat:"day7", ja:"確認します。", en:"I'll check.", alt:"", kw:["i'll", "check"]},
+{id:"p100", cat:"day7", ja:"聞いてみます。", en:"I'll ask.", alt:"", kw:["i'll", "ask"]},
+{id:"p101", cat:"day7", ja:"伝えます。", en:"I'll tell them.", alt:"", kw:["i'll", "tell", "them"]},
+{id:"p102", cat:"day7", ja:"やってみます。", en:"I'll try.", alt:"", kw:["i'll", "try"]},
+{id:"p103", cat:"day7", ja:"考えてみます。", en:"I'll think about it.", alt:"", kw:["i'll", "think", "about"]},
+{id:"p104", cat:"day7", ja:"ありがとう。助かる。", en:"Thanks. That helps a lot.", alt:"", kw:["thanks", "helps", "lot"]},
+{id:"p105", cat:"day7", ja:"気をつけて。", en:"Be careful. / Take care.", alt:"", kw:["careful", "take", "care"]},
+{id:"p106", cat:"extra", ja:"トリートメントしたのでサラサラになりました。触ってみてください。", en:"I did a treatment, so your hair is smooth now. Please touch it.", alt:"", kw:["treatment", "hair", "smooth", "now"]},
+{id:"p107", cat:"extra", ja:"今日はこのシャンプーを使いました。", en:"I used this shampoo today.", alt:"", kw:["used", "shampoo", "today"]},
+{id:"p108", cat:"extra", ja:"ダメージを直してくれるのでホームケアとしてもおすすめです。", en:"It repairs damage, so I recommend it for home care too.", alt:"", kw:["repairs", "damage", "recommend", "home"]},
+{id:"p109", cat:"extra", ja:"トリートメントの持ちを良くしてくれます。", en:"It helps the treatment last longer.", alt:"", kw:["helps", "treatment", "last", "longer"]},
+{id:"p110", cat:"extra", ja:"トリートメントは1ヶ月から1ヶ月半に一度するとずっとサラサラなのでおすすめです。", en:"If you get a treatment every month to month and a half, your hair stays smooth, so I recommend it.", alt:"", kw:["get", "treatment", "every", "month"]},
 ];
 
 // ============================================================
@@ -370,6 +414,7 @@ let startTime = 0, timerInt = null, elapsedSec = 0, timerStarted = false;
 let heardText = "";
 let finalCands = [];   // 聞き取った文の断片（途中の無言で区切られた分も、順につないで1文にする）
 let lastAlts = [];     // 最後の断片の言い換え候補（最大5つ）
+let pendingInterim = ""; // まだ確定していない話しかけ（途中で切れたときに消えないよう断片として保存する）
 let selectedHeard = ""; // ユーザーが候補から選んだ文（未選択なら自動で一番合うものを採用）
 let listening = false, recog = null, autoSubmitTimer = null;
 let listenSession = 0;   // 認識セッションの通し番号（古いonendを無視するため）
@@ -377,6 +422,8 @@ let userStopped = false; // ■ボタンで止めたかどうか
 let autoRestarts = 0;    // 自然停止からの自動再開回数
 let restartAttempts = 0; // 再開時の起動リトライ回数
 let restartTimer = null;
+// 録音＋Gemini書き起こし（v1.6）の状態
+let mediaRec = null, recChunks = [], recording = false, recStream = null, recTimer = null;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 // ============================================================
@@ -418,11 +465,12 @@ function updatePoolInfo(){
   $("poolInfo").textContent = (reviewMode ? "復習モード" : CATS[curCat] || "すべて") + " ・ 残り " + pool.length + "問 / 全 " + total + "問";
 }
 function nextItem(){
+  if(recording) stopRecord(true);
   stopListening(false);
   answered = false;
   clearTimeout(autoSubmitTimer);
   clearTimeout(restartTimer);
-  userStopped = false; autoRestarts = 0; selectedHeard = ""; lastAlts = [];
+  userStopped = false; autoRestarts = 0; selectedHeard = ""; lastAlts = []; pendingInterim = "";
   $("candBox").style.display = "none"; $("candBox").innerHTML = "";
   if(!pool.length){ buildPool(); if(!pool.length){ toast("問題がありません"); return; } }
   current = byId[pool.shift()];
@@ -462,7 +510,15 @@ function startTimer(){
 //  v1.4の改善：(6)考えながら話しても大丈夫にする。無言で区切られた断片をつないで1文にする
 //              (7)自動再開の上限を5回→20回に増やす
 // ============================================================
-function toggleMic(){ listening ? stopListening(true) : startListening(false); }
+function toggleMic(){ if(recording) stopRecord(true); listening ? stopListening(true) : startListening(false); }
+// 確定していない話しかけを断片として保存する（途中で切れても言葉が消えないようにする）
+function flushInterim(){
+  const p = (pendingInterim || "").trim();
+  if(!p) return;
+  const last = finalCands[finalCands.length - 1] || "";
+  if(p !== last && !last.includes(p) && !p.includes(last)) finalCands.push(p);
+  pendingInterim = "";
+}
 // 自然停止からの再開（onend／no-speechの両方から呼ぶ）
 function scheduleRestart(){
   if(answered || userStopped) return;
@@ -513,9 +569,12 @@ function startListening(isRestart){
       const show = (finalCands.join(" ") + " " + interim).trim();
       if(show) $("heardBox").textContent = show;
       if(finalCands.length) $("retryBtn").style.display = "";
+      pendingInterim = interim;
     };
     recog.onerror = (e) => {
       if(userStopped) return; // ■で止めたときの終了はエラーではない
+      listening = false; // エラーでセッションは終了している。再開を止めないようにする
+      flushInterim();
       if(e.error === "not-allowed" || e.error === "service-not-allowed"){
         stopListening(false);
         toast("マイクの許可が必要です。ブラウザの設定でマイクを許可してください");
@@ -537,6 +596,7 @@ function startListening(isRestart){
       $("micBtn").classList.remove("listening");
       $("micBtn").textContent = "🎙️ 話す";
       if(answered) return;
+      flushInterim(); // 確定していない話しかけも断片として残す
       if(userStopped){
         // ■で止めたとき：候補を表示し、「答え合わせ」ボタンでの採点を待つ
         if(finalCands.length){
@@ -612,6 +672,7 @@ function retryListen(){
   heardText = "";
   selectedHeard = "";
   lastAlts = [];
+  pendingInterim = "";
   $("candBox").style.display = "none"; $("candBox").innerHTML = "";
   $("heardBox").innerHTML = '<span class="ph">ここに聞き取った英語が表示されます</span>';
   $("retryBtn").style.display = "none";
@@ -628,10 +689,96 @@ function sayModel(){
 }
 
 // ============================================================
+// 録音＋Gemini書き起こし（v1.6）
+//  考えながら話しても、途中で止まっても大丈夫。録音した音声を
+//  Geminiが全文まとめて書き起こす（タイプレスと同じ考え方）。
+//  Geminiのキー登録が必要（設定タブ）。録音はこの端末の中だけで
+//  扱い、Geminiへの送信は書き起こしのときだけ。
+// ============================================================
+function toggleRecord(){ recording ? stopRecord(false) : startRecord(); }
+async function startRecord(){
+  const key = loadLS("ie_gemini_key", "");
+  if(!key){ toast("録音の書き起こしにはGeminiのキーが必要です。設定タブで登録してください"); return; }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ toast("この端末では録音が使えません"); return; }
+  if(listening) stopListening(false);
+  try{
+    recStream = await navigator.mediaDevices.getUserMedia({audio:true});
+    const mime = (window.MediaRecorder && MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) ? "audio/webm;codecs=opus" : "";
+    mediaRec = new MediaRecorder(recStream, mime ? {mimeType:mime} : undefined);
+    recChunks = [];
+    mediaRec.ondataavailable = (e) => { if(e.data && e.data.size) recChunks.push(e.data); };
+    mediaRec.onstop = () => { transcribeRecording(); };
+    mediaRec.start(250);
+    recording = true;
+    startTimer();
+    $("recBtn").classList.add("recording");
+    $("recBtn").textContent = "■ 停止";
+    $("micStatus").textContent = "録音中です…英語で話してください。考えながらでも大丈夫です。終わったら ■ を押してください。";
+    clearTimeout(recTimer);
+    recTimer = setTimeout(() => { if(recording) stopRecord(false); }, 60000);
+  }catch(err){
+    if(err && err.name === "NotAllowedError") toast("マイクの許可が必要です。ブラウザの設定でマイクを許可してください");
+    else toast("録音を開始できませんでした");
+    if(recStream){ recStream.getTracks().forEach(t => t.stop()); recStream = null; }
+  }
+}
+function stopRecord(discard){
+  if(!recording) return;
+  recording = false;
+  clearTimeout(recTimer);
+  $("recBtn").classList.remove("recording");
+  $("recBtn").textContent = "● 録音";
+  if(discard){
+    if(mediaRec && mediaRec.state !== "inactive"){ try{ mediaRec.onstop = null; mediaRec.stop(); }catch(e){} }
+    if(recStream){ recStream.getTracks().forEach(t => t.stop()); recStream = null; }
+    recChunks = [];
+    $("micStatus").textContent = "録音をやめました。";
+    return;
+  }
+  $("micStatus").textContent = "書き起こしています…";
+  if(mediaRec && mediaRec.state !== "inactive"){ try{ mediaRec.stop(); }catch(e){} }
+  if(recStream){ recStream.getTracks().forEach(t => t.stop()); recStream = null; }
+}
+async function transcribeRecording(){
+  const key = loadLS("ie_gemini_key", "");
+  const mime = ((mediaRec && mediaRec.mimeType) || "audio/webm").split(";")[0];
+  const blob = new Blob(recChunks, {type: mime});
+  recChunks = [];
+  if(!blob.size){ $("micStatus").textContent = "録音できませんでした。もう一度どうぞ。"; return; }
+  try{
+    const b64 = await new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result).split(",")[1]);
+      r.onerror = rej;
+      r.readAsDataURL(blob);
+    });
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(key), {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({contents:[{parts:[
+        {text:"Transcribe the English speech in this audio exactly as spoken. Return only the transcription, no extra text or explanation."},
+        {inlineData:{mimeType: mime, data: b64}}
+      ]}]})
+    });
+    const j = await res.json();
+    if(!res.ok) throw new Error(j.error && j.error.message || "API error");
+    const text = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || []).map(p => p.text || "").join("").trim();
+    if(!text){ $("micStatus").textContent = "聞き取れませんでした。もう一度どうぞ。"; return; }
+    heardText = text; selectedHeard = text;
+    finalCands = [text]; lastAlts = []; pendingInterim = "";
+    $("heardBox").textContent = text;
+    $("retryBtn").style.display = "";
+    $("micStatus").textContent = "書き起こしました。よければ「答え合わせ」を押してください。";
+  }catch(e){
+    $("micStatus").textContent = "書き起こしに失敗しました。キーや通信を確認してください。";
+  }
+}
+
+// ============================================================
 // 答え合わせ
 // ============================================================
 function submitAnswer(){
   if(!current || answered) return;
+  if(recording) stopRecord(true);
   const typed = $("typeBox").value.trim();
   // 音声の候補が複数あるときは、ユーザーが選んだもの（未選択なら採点が一番高いもの）を採用する
   let heardBest = selectedHeard || "";
@@ -660,6 +807,7 @@ function submitAnswer(){
 }
 function revealAnswer(){
   if(!current || answered) return;
+  if(recording) stopRecord(true);
   answered = true;
   stopListening(false);
   clearInterval(timerInt);
@@ -818,7 +966,7 @@ function renderProgress(){
   html += "<tr><td><b>合計</b></td><td><b>" + ta + "</b></td><td><b>" + tc + "</b></td><td><b>" + (ta ? Math.round(tc / ta * 100) + "%" : "—") + "</b></td></tr>";
   $("catTable").innerHTML = html;
   const weakN = loadLS("ie_weak", []).length;
-  $("progressNote").textContent = "苦手リスト：" + weakN + "問 ／ 全60問。毎日1問でも続けると、連続日数がのびます。";
+  $("progressNote").textContent = "苦手リスト：" + weakN + "問 ／ 全110問。毎日1問でも続けると、連続日数がのびます。";
 }
 
 // ============================================================
