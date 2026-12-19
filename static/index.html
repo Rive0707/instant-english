@@ -214,12 +214,12 @@ footer{text-align:center;font-size:12px;color:#9ca3af;padding:16px}
   </div>
   <div class="card">
     <h2 style="font-size:16px">このアプリについて</h2>
-    <p class="hint">瞬間英作文 v1.9 — 口頭英作文のトレーニングアプリ。例文はすべてオリジナルです。スピフル（市販アプリ）とは関係ありません。採点はキーワード一致による目安で、文法の正しさを完全には判定しません。まずデモ感覚で、気軽に試してください。</p>
+    <p class="hint">瞬間英作文 v2.0 — 口頭英作文のトレーニングアプリ。例文はすべてオリジナルです。スピフル（市販アプリ）とは関係ありません。採点はキーワード一致による目安で、文法の正しさを完全には判定しません。まずデモ感覚で、気軽に試してください。</p>
   </div>
 </section>
 
 </main>
-<footer>瞬間英作文 v1.9 ・ データはこの端末のみに保存されます</footer>
+<footer>瞬間英作文 v2.0 ・ データはこの端末のみに保存されます</footer>
 <div class="toast" id="toast"></div>
 <script>
 // ============================================================
@@ -428,7 +428,7 @@ let userStopped = false; // ■ボタンで止めたかどうか
 let autoRestarts = 0;    // 自然停止からの自動再開回数
 let restartAttempts = 0; // 再開時の起動リトライ回数
 let restartTimer = null;
-// 録音＋Gemini書き起こし（v1.9）の状態
+// 録音＋Gemini書き起こし（v2.0）の状態
 let mediaRec = null, recChunks = [], recording = false, recStream = null, recTimer = null;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -682,7 +682,8 @@ function retryListen(){
   $("candBox").style.display = "none"; $("candBox").innerHTML = "";
   $("heardBox").innerHTML = '<span class="ph">ここに聞き取った英語が表示されます</span>';
   $("retryBtn").style.display = "none";
-  if(!listening) startListening(false);
+  if(listening) stopListening(true);
+  startRecord();
 }
 // 模範解答を音声で聞く（端末の読み上げ・無料）
 function sayModel(){
@@ -695,7 +696,7 @@ function sayModel(){
 }
 
 // ============================================================
-// 録音＋Gemini書き起こし（v1.9）
+// 録音＋Gemini書き起こし（v2.0）
 //  考えながら話しても、途中で止まっても大丈夫。録音した音声を
 //  Geminiが全文まとめて書き起こす（タイプレスと同じ考え方）。
 //  Geminiのキー登録が必要（設定タブ）。録音はこの端末の中だけで
@@ -716,6 +717,8 @@ async function startRecord(){
     mediaRec.onstop = () => { transcribeRecording(); };
     mediaRec.start(250);
     recording = true;
+    heardText=""; selectedHeard=""; finalCands=[];
+    $("heardBox").innerHTML = '<span class="ph">ここに聞き取った英語が表示されます</span>';
     startTimer();
     $("recBtn").classList.add("recording");
     $("recBtn").textContent = "■ 停止";

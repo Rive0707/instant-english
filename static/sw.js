@@ -1,6 +1,6 @@
-// 瞬間英作文 v1.9 — Service Worker
+// 瞬間英作文 v2.0 — Service Worker
 // アプリのシェルをキャッシュし、初回読み込み後はオフラインでも使えるようにする。
-const CACHE = "instant-en-v13";
+const CACHE = "instant-en-v14";
 const SHELL = [
   "./",
   "./index.html",
