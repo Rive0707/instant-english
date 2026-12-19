@@ -340,6 +340,9 @@ const DATA = [
 {id:"p108", cat:"extra", ja:"ダメージを直してくれるのでホームケアとしてもおすすめです。", en:"It repairs damage, so I recommend it for home care too.", alt:"", kw:["repairs", "damage", "recommend", "home"]},
 {id:"p109", cat:"extra", ja:"トリートメントの持ちを良くしてくれます。", en:"It helps the treatment last longer.", alt:"", kw:["helps", "treatment", "last", "longer"]},
 {id:"p110", cat:"extra", ja:"トリートメントは1ヶ月から1ヶ月半に一度するとずっとサラサラなのでおすすめです。", en:"If you get a treatment every month to month and a half, your hair stays smooth, so I recommend it.", alt:"", kw:["get", "treatment", "every", "month"]},
+{id:"p111", cat:"extra", ja:"髪の毛のダメージや乾燥は気になりますか？", en:"Are you worried about damage or dryness in your hair?", alt:"", kw:["worried", "damage", "dryness", "hair"]},
+{id:"p112", cat:"extra", ja:"この中だとどれが気になるとかありますか？", en:"Among these, is there anything that bothers you?", alt:"", kw:["among", "anything", "bothers"]},
+{id:"p113", cat:"extra", ja:"クリスマスの予定はありますか？", en:"Do you have any plans for Christmas?", alt:"", kw:["plans", "christmas"]},
 ];
 
 // ============================================================
@@ -451,7 +454,7 @@ function buildChips(){
     b.onclick = () => { curCat = key; saveLS("ie_cat", key); reviewMode = false; buildChips(); buildPool(); nextItem(); };
     box.appendChild(b);
   };
-  mk("all", "すべて（60問）");
+  mk("all", "すべて（113問）");
   Object.keys(CATS).forEach(k => mk(k, CATS[k]));
 }
 function shuffled(arr){ const a = arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
