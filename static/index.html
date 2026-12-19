@@ -343,6 +343,9 @@ const DATA = [
 {id:"p111", cat:"extra", ja:"髪の毛のダメージや乾燥は気になりますか？", en:"Are you worried about damage or dryness in your hair?", alt:"", kw:["worried", "damage", "dryness", "hair"]},
 {id:"p112", cat:"extra", ja:"この中だとどれが気になるとかありますか？", en:"Among these, is there anything that bothers you?", alt:"", kw:["among", "anything", "bothers"]},
 {id:"p113", cat:"extra", ja:"クリスマスの予定はありますか？", en:"Do you have any plans for Christmas?", alt:"", kw:["plans", "christmas"]},
+{id:"p114", cat:"extra", ja:"髪の毛の量を減らしたいと思いますか？", en:"Would you like to reduce the volume of your hair?", alt:"", kw:["reduce", "volume", "hair"]},
+{id:"p115", cat:"extra", ja:"髪の毛が多くて困ってますか？", en:"Do you have trouble because your hair is so thick?", alt:"", kw:["trouble", "thick"]},
+{id:"p116", cat:"extra", ja:"毛量が多いのですいたほうが扱いやすくなると思います。", en:"Your hair is thick, so thinning it out would make it easier to manage.", alt:"", kw:["thick", "thinning", "easier", "manage"]},
 ];
 
 // ============================================================
@@ -454,7 +457,7 @@ function buildChips(){
     b.onclick = () => { curCat = key; saveLS("ie_cat", key); reviewMode = false; buildChips(); buildPool(); nextItem(); };
     box.appendChild(b);
   };
-  mk("all", "すべて（113問）");
+  mk("all", "すべて（116問）");
   Object.keys(CATS).forEach(k => mk(k, CATS[k]));
 }
 function shuffled(arr){ const a = arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
@@ -464,7 +467,7 @@ function buildPool(){
 }
 function shufflePool(){ pool = shuffled(pool); toast("シャッフルしました"); nextItem(); }
 function updatePoolInfo(){
-  const total = curCat === "all" ? 60 : DATA.filter(d => d.cat === curCat).length;
+  const total = curCat === "all" ? DATA.length : DATA.filter(d => d.cat === curCat).length;
   $("poolInfo").textContent = (reviewMode ? "復習モード" : CATS[curCat] || "すべて") + " ・ 残り " + pool.length + "問 / 全 " + total + "問";
 }
 function nextItem(){
